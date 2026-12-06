@@ -407,6 +407,37 @@ details.master[open] summary::after{transform:rotate(45deg)}
 .mlogo{display:none;background:#fff;border-radius:10px;padding:4px 6px}
 .mlogo img{height:26px;display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+/* 現場スタッフ（共有パソコン）：名前を選ぶ → 出勤 → 作業日報 → 納品書 → 退勤 */
+.stn{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-radius:20px;min-height:560px;overflow:hidden}
+.stn-who{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+.stn-who-h{padding:18px 18px 10px;font-size:13px;color:var(--muted)}.stn-who-h b{display:block;font-size:16px;color:var(--ink);margin-bottom:2px}
+.stn-list{overflow:auto;flex:1;padding:0 8px 12px}
+.stn-nm{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 10px;border:0;border-radius:12px;background:none;color:var(--ink);text-align:left;font-size:16px;font-weight:600}
+.stn-nm:hover{background:var(--surface2)}.stn-nm.on{background:color-mix(in srgb,var(--g) 14%,transparent)}
+.stn-nm .chip{margin-left:auto}
+.stn-main{min-width:0;display:flex;flex-direction:column}
+.stn-hd{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:18px 24px;border-bottom:1px solid var(--line)}
+.stn-hd h2{margin:0;font-size:20px}.stn-hd #stn-end{margin-left:auto}.stn-times{margin-left:auto}.stn-hd .sub{font-size:13px;color:var(--muted)}
+.stn-sec{padding:18px 24px;border-bottom:1px solid var(--line)}.stn-sec:last-child{border-bottom:0}
+.stn-sec>h3{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:14px}
+.stn-no{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--g);color:var(--g);font-size:12px;font-family:var(--f-num)}
+.stn-sec.done .stn-no{background:var(--g);color:#fff}
+.stn-att{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.stn-att .btn{min-height:48px;padding:12px 22px;font-size:15px}
+.stn-times{font-size:13px;color:var(--muted)}.stn-times b{font-family:var(--f-num);color:var(--ink);font-weight:600}
+.stn-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stn-form .fld input{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.stn-form .fld input:focus{outline:none;border-color:var(--g);background:var(--surface)}
+.stn-form .fld.req label::after{content:' 必須';color:var(--r);font-size:11px}
+.stn-acts{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.stn-acts .btn{min-height:44px}
+.stn-today td,.stn-today th{font-size:14px}.stn-today td.r{text-align:right;font-family:var(--f-num)}
+.stn-empty{flex:1;display:grid;place-items:center;padding:40px 24px;text-align:center;color:var(--muted);font-size:14px;line-height:1.9}
+.stn-empty b{display:block;font-size:20px;color:var(--ink);margin-bottom:6px}
+.stn-flow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:14px;font-size:13px}
+.stn-flow span{padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink)}
+.stn-big{font-family:var(--f-num);font-size:44px;font-weight:600;color:var(--ink);letter-spacing:.02em;line-height:1}
+@media (max-width:980px){.stn{grid-template-columns:minmax(0,1fr)}.stn-who{border-right:0;border-bottom:1px solid var(--line)}.stn-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));max-height:280px}.stn-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 
 <div class="app">
@@ -598,6 +629,7 @@ function pushEv(f,ic,c,text,silent){FEED.unshift({f,ic,c,text,t:new Date(),fresh
 /* ================= routing & shell ================= */
 const VIEWS={
   dashboard:{t:'社長ダッシュボード',s:'全拠点の稼働・人員・売上をリアルタイムで遠隔確認',c:'var(--g)',ic:'<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>',sm:'Overview'},
+  station:{t:'現場スタッフ',s:'現場の共有パソコン用。名前を選んで、出勤・退勤、作業日報、納品書をこの画面で入力',c:'var(--g)',ic:'<circle cx="9" cy="7" r="3.5"/><path d="M2.5 20v-1.5A4.5 4.5 0 0 1 7 14h4"/><rect x="13" y="11" width="8.5" height="10" rx="1.5"/><path d="M15.5 14.5h3.5M15.5 17.5h3.5"/>',sm:'Floor'},
   simulator:{t:'加工手数料シミュレーター',s:'ケース数 → 袋数 → 手数料を2工場で同時試算',c:'var(--y)',ic:'<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/>',sm:'Fee Calc'},
   worklog:{t:'作業日報',s:'荷主・品名・加工形態ごとに、誰が何人で何時間かけていくつ加工したかを記録',c:'var(--lime)',ic:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',sm:'Daily Report'},
   delivery:{t:'納品書',s:'作業日報から納品書を作成し、紙と同じ形式で印刷・保存',c:'var(--sky)',ic:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h8"/>',sm:'Delivery'},
@@ -614,13 +646,13 @@ let current='dashboard';
 const ROLES={
   admin:{n:'管理者',a:'管',c:'var(--brown)',d:'全拠点・全画面',views:null,scope:null,cost:true},
   acct:{n:'シオン経理',a:'経',c:'var(--y)',d:'シオン加工場の数字',views:['dashboard','simulator','worklog','delivery','attendance','labor'],scope:'shion',cost:true},
-  floor:{n:'現場',a:'現',c:'var(--lime)',d:'作業日報の入力',views:['worklog','delivery','production','attendance'],scope:'shion',cost:false}};
+  floor:{n:'現場',a:'現',c:'var(--lime)',d:'現場の共有パソコン',views:['station','worklog','delivery','attendance','production'],scope:'shion',cost:false}};
 if(DEMO)ROLES.demo={n:'デモ',a:'デ',c:'var(--o)',d:'サンプルデータ',views:Object.keys(VIEWS).filter(k=>k!=='master'),scope:null,cost:false};
 let role=DEMO?'demo':store.get('role','admin');if(!ROLES[role])role='admin';
 const RO=()=>ROLES[role];
 const canSee=v=>!RO().views||RO().views.includes(v);
 const showCost=()=>RO().cost;
-function renderNav(){$('#nav').innerHTML=Object.entries(VIEWS).filter(([k])=>canSee(k)).map(([k,v])=>`<a href="#${k}" data-v="${k}" style="--c:${v.c}"><svg viewBox="0 0 24 24">${v.ic}</svg><span class="lbl">${v.t.replace('加工手数料','手数料').replace('社長ダッシュボード','ダッシュボード').replace('生産・品質管理','生産・品質').replace('マスタ（人材・時給）','マスタ')}<small>${v.sm}</small></span></a>`).join('')}
+function renderNav(){$('#nav').innerHTML=Object.entries(VIEWS).filter(([k])=>canSee(k)).map(([k,v])=>`<a href="#${k}" data-v="${k}" style="--c:${v.c}"><svg viewBox="0 0 24 24">${v.ic}</svg><span class="lbl">${v.t.replace('加工手数料','手数料').replace('社長ダッシュボード','ダッシュボード').replace('生産・品質管理','生産・品質').replace('現場スタッフ','現場').replace('マスタ（人材・時給）','マスタ')}<small>${v.sm}</small></span></a>`).join('')}
 renderNav();
 
 function movePill(){const seg=$('#scope'),on=seg.querySelector('button.on'),p=seg.querySelector('.pill');if(!on)return;p.style.left=on.offsetLeft+'px';p.style.width=on.offsetWidth+'px'}
@@ -629,7 +661,7 @@ addEventListener('resize',movePill);
 const inScope=f=>(scope==='all'||scope===f)&&!FACT[f].planned;
 const facts=()=>(scope==='all'?['shion','newf']:[scope]).filter(f=>!FACT[f].planned);
 
-function route(){let h=location.hash.slice(1);{const m=/^hearing-(\w+)$/.exec(h);if(m&&typeof HPAGES!=='undefined'&&HPAGES.some(p=>p.id===m[1])){HS.who=m[1];h='hearing'}}const first=Object.keys(VIEWS).find(canSee);current=VIEWS[h]&&canSee(h)?h:canSee('dashboard')?'dashboard':first;if(h&&h!==current&&!/^hearing-/.test(location.hash.slice(1)))history.replaceState(null,'','#'+current);render()}
+function route(){let h=location.hash.slice(1);{const m=/^hearing-(\w+)$/.exec(h);if(m&&typeof HPAGES!=='undefined'&&HPAGES.some(p=>p.id===m[1])){HS.who=m[1];h='hearing'}}const first=Object.keys(VIEWS).find(canSee);current=VIEWS[h]&&canSee(h)?h:role==='floor'?'station':canSee('dashboard')?'dashboard':first;if(h&&h!==current&&!/^hearing-/.test(location.hash.slice(1)))history.replaceState(null,'','#'+current);render()}
 function applyRole(){
   const r=RO();$('#role-av').textContent=r.a;$('#role-av').style.setProperty('--c',r.c);$('#role-d').textContent=r.d;$('#role-sel').value=role;
   scope=r.scope||store.get('scope','all');$$('#scope button').forEach(x=>x.classList.toggle('on',x.dataset.s===scope));
@@ -644,7 +676,7 @@ function render(){
   const v=VIEWS[current];
   $('#title').textContent=v.t;$('#subtitle').textContent=v.s;
   $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===current));
-  $('#scope').style.visibility=RO().scope||current==='simulator'||current==='hearing'||current==='delivery'||current==='master'?'hidden':'visible';
+  $('#scope').style.visibility=RO().scope||current==='station'||current==='simulator'||current==='hearing'||current==='delivery'||current==='master'?'hidden':'visible';
   const el=$('#view');el.classList.remove('enter');
   const planned=scope==='newf'&&['production','attendance','labor','worklog'].includes(current);
   el.innerHTML=planned?planOnly(current):current==='dashboard'&&scope==='newf'?planDash():R[current]();
@@ -895,17 +927,105 @@ AFTER.attendance=()=>{
   const sel=()=>$('#p-who');
   $$('.st-card').forEach(c=>{const go=()=>{selStaff=c.dataset.id;sel().value=selStaff;$$('.st-card').forEach(x=>x.classList.toggle('sel',x===c))};c.onclick=go;c.onkeydown=e=>{if(e.key==='Enter')go()}});
   $$('[data-p]').forEach(b=>b.onclick=()=>{
-    const s=STAFF.find(x=>x.id===sel().value);if(!s)return;const t=b.dataset.p,m=nowMin();
-    if(t==='in'){s.offToday=false;s.inMin=m;s.outMin=null;s.breakAt=null}
-    if(t==='break'){s.breakAt=s.breakAt==null?m:null}
-    if(t==='out'){s.outMin=m;s.breakAt=null}
-    punchLog.push({id:s.id,t,m,day:ymd(TODAY)});store.set('punch',punchLog.slice(-200));
-    const lbl={in:'出勤',break:s.breakAt!=null?'休憩開始':'休憩終了',out:'退勤'}[t];
-    pushEv(s.f,'人','var(--sky)',`${s.name}さんが${lbl}しました`);
-    selStaff=s.id;toast(`${s.name}さん ${lbl}を記録しました（${hm(new Date())}）`);render();
+    const s=STAFF.find(x=>x.id===sel().value);if(!s)return;punch(s,b.dataset.p);selStaff=s.id;render();
   });
   const pl=punchLog.filter(p=>p.day===ymd(TODAY)).slice(-4).reverse();
   $('#plog').innerHTML=pl.length?'<b>このデモでの打刻履歴</b>'+pl.map(p=>{const s=STAFF.find(x=>x.id===p.id);return `<span>${pad(Math.floor(p.m/60))}:${pad(p.m%60)} ${s?s.name:''} — ${{in:'出勤',break:'休憩',out:'退勤'}[p.t]}</span>`}).join(''):'';
+};
+
+function punch(s,t){
+  const m=nowMin();
+  if(t==='in'){s.offToday=false;s.inMin=m;s.outMin=null;s.breakAt=null}
+  if(t==='break'){s.breakAt=s.breakAt==null?m:null}
+  if(t==='out'){s.outMin=m;s.breakAt=null}
+  punchLog.push({id:s.id,t,m,day:ymd(TODAY)});store.set('punch',punchLog.slice(-200));
+  const lbl={in:'出勤',break:s.breakAt!=null?'休憩開始':'休憩終了',out:'退勤'}[t];
+  pushEv(s.f,'人','var(--sky)',`${s.name}さんが${lbl}しました`);
+  toast(`${s.name}さん ${lbl}を記録しました（${hm(new Date())}）`);
+  return lbl;
+}
+
+/* ---------- 現場スタッフ（共有パソコン） ---------- */
+// 1台のパソコンを全員で使う前提：名前を選ぶ → 出勤 → 作業日報 → 納品書 → 退勤。操作がないと自動で名前の選択に戻る
+const STN={who:'',idle:null,draft:{}};
+const STN_IDLE=90; // 秒
+const hhmm=m=>m==null?'—':pad(Math.floor(m/60))+':'+pad(m%60);
+// 現場画面の状態は打刻の記録どおりに出す（時刻だけで「退勤」にしない）
+function stnState(s){
+  if(s.outMin!=null)return ['退勤済み','var(--p)'];
+  if(s.offToday||s.inMin==null||s.inMin>nowMin())return ['出勤前','var(--sky)'];
+  if(s.breakAt!=null)return ['休憩中','var(--y)'];
+  return ['出勤中','var(--g)'];
+}
+const stnStaff=()=>STAFF.filter(s=>inScope(s.f)&&!FACT[s.f].planned);
+const stnRows=id=>{const t=isoDay(new Date());return WL.rows.filter(r=>r.staff===id&&r.date===t).sort((a,b)=>(a.start||'').localeCompare(b.start||''))};
+const STN_F=[['shipper','荷主'],['origin','産地'],['item','品名',1],['grade','等級'],['spec','規格'],['box','元箱'],['form','加工形態'],['people','人数',1,'number'],['qty','加工数',1,'number'],['start','開始',1,'time'],['end','終了',1,'time']];
+function stnDraft(s){
+  // 今日の自分の直前の日報から、荷主・産地・品名などを引き継ぐ（紙の「〃」と同じ）。開始は直前の終了か出勤時刻
+  const rows=stnRows(s.id),last=rows[rows.length-1],n=new Date();
+  const st=last&&last.end?last.end:s.inMin!=null&&!s.offToday?hhmm(s.inMin):pad(n.getHours())+':00';
+  return {shipper:last?.shipper||'',origin:last?.origin||'',item:last?.item||'',grade:'',spec:last?.spec||'',box:last?.box||'',form:last?.form||'',people:last?.people||1,qty:'',start:st,end:hm(n)};
+}
+function stnAtt(s){
+  const [k,c]=stnState(s);
+  const b=(t,l,main)=>`<button class="btn ${main?'c':'ghost'}" ${main?'style="--c:var(--g)"':''} data-sp="${t}">${l}</button>`;
+  const acts=k==='出勤中'?b('break','休憩に入る')+b('out','退勤する',1):k==='休憩中'?b('break','休憩から戻る',1):k==='退勤済み'?'<span class="muted" style="font-size:14px">本日は退勤済みです。</span>':b('in','出勤する',1);
+  return `<div class="stn-att"><span class="chip" style="--c:${c};font-size:13px">${k}</span>${acts}<span class="stn-times">出勤 <b>${s.offToday?'—':hhmm(s.inMin)}</b>　退勤 <b>${hhmm(s.outMin)}</b></span></div>`;
+}
+function stnToday(s){
+  const rows=stnRows(s.id);
+  if(!rows.length)return `<div class="muted" style="font-size:13px">今日の作業日報はまだありません。上の欄に入力して「作業日報を登録する」を押してください。</div>`;
+  return `<div class="tbl-wrap"><table class="stn-today"><thead><tr><th>時間</th><th>荷主</th><th>品名</th><th>加工形態</th><th class="r">人数</th><th class="r">加工数</th><th></th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td class="num">${ea(r.start)}〜${ea(r.end)}</td><td>${ea(r.shipper)}</td><td><b>${ea(r.item)}</b>${r.grade?` <span class="muted">${ea(r.grade)}</span>`:''}</td><td>${ea(r.form)}</td><td class="r">${ea(r.people||1)}</td><td class="r">${num(+r.qty||0)}</td><td class="r"><button class="btn ghost" data-sdn="${r.id}">納品書を作る</button></td></tr>`).join('')}
+    <tr class="tot"><td colspan="5">合計 ${rows.length}件</td><td class="r">${num(wlQty(rows))}</td><td></td></tr></tbody></table></div>`;
+}
+R.station=()=>{
+  DN.back=0;const list=stnStaff(),s=staffById(STN.who);
+  const now=new Date(),wd='日月火水木金土'[now.getDay()];
+  const left=`<div class="stn-who"><div class="stn-who-h"><b>名前を選んでください</b>${FACT[list[0]?.f]?.name||''}・${list.length}名</div>
+    <div class="stn-list">${list.map(x=>{const [k,c]=stnState(x);return `<button class="stn-nm ${x.id===STN.who?'on':''}" data-who="${x.id}">${avatar(x)}<span>${ea(x.name)}</span><span class="chip" style="--c:${c}">${k}</span></button>`}).join('')}</div></div>`;
+  if(!s)return `<section class="stn">${left}<div class="stn-main"><div class="stn-empty"><div>
+    <div class="muted" style="font-size:14px">${now.getMonth()+1}月${now.getDate()}日（${wd}）</div><div class="stn-big" id="stn-clock">${hm(now)}</div>
+    <b style="margin-top:18px">左の一覧から、自分の名前を押してください</b>
+    出勤・退勤の打刻、作業日報、納品書をこの画面で入力できます。
+    <div class="stn-flow"><span>1 出勤する</span><span>2 作業日報を登録</span><span>3 納品書を作る</span><span>4 退勤する</span></div>
+    <div style="margin-top:14px;font-size:12px">共有のパソコンです。終わったら「終了する」を押してください。${STN_IDLE}秒操作がないと、この画面に戻ります。</div></div></div></div></section>`;
+  const [k]=stnState(s),on=k==='出勤中'||k==='休憩中',d=STN.draft[s.id]||(STN.draft[s.id]=stnDraft(s));
+  const ro=!WL.canWrite||WL.state==='readonly';const rows=stnRows(s.id);
+  return `<section class="stn">${left}<div class="stn-main">
+    <div class="stn-hd">${avatar(s)}<div><h2>${ea(s.name)}さん</h2><div class="sub">${ea(s.pos)}・${FACT[s.f].name}・${now.getMonth()+1}月${now.getDate()}日（${wd}）</div></div><button class="btn ghost" id="stn-end">終了する</button></div>
+    <div class="stn-sec ${k!=='出勤前'?'done':''}"><h3><span class="stn-no">1</span>出勤・休憩・退勤</h3><div id="stn-att">${stnAtt(s)}</div></div>
+    <div class="stn-sec ${rows.length?'done':''}"><h3><span class="stn-no">2</span>作業日報を登録<span class="muted" style="font-weight:400;font-size:12px">1つの作業が終わるたびに登録してください</span></h3>
+      ${wlLists()}
+      <div class="stn-form">${STN_F.map(([key,l,req,type])=>`<div class="fld ${req?'req':''}"><label for="sf-${key}">${l}</label><input id="sf-${key}" data-sf="${key}" type="${type||'text'}" ${type==='number'?'min="0" inputmode="numeric"':''} ${type?'':`list="wl-dl-${key}"`} value="${ea(d[key])}" ${ro?'disabled':''}></div>`).join('')}</div>
+      <div class="stn-acts"><button class="btn c" style="--c:var(--g)" id="stn-add" ${ro?'disabled':''}>作業日報を登録する</button><span class="muted" style="font-size:12px">${ro?'閲覧のみのため登録できません。':on?'荷主・産地・品名などは直前の日報から引き継いでいます。':'出勤の打刻がまだでも登録できます。'}</span></div></div>
+    <div class="stn-sec"><h3><span class="stn-no">3</span>今日の作業日報と納品書<span class="muted" style="font-weight:400;font-size:12px">「納品書を作る」で日報の内容が入った納品書を開きます</span></h3><div id="stn-today">${stnToday(s)}</div></div>
+    <div class="stn-sec"><h3><span class="stn-no">4</span>帰るとき</h3><div class="muted" style="font-size:13px">上の「1 出勤・休憩・退勤」で「退勤する」を押し、最後に「終了する」を押してください。</div></div>
+  </div></section>`;
+};
+function stnIdle(){clearTimeout(STN.idle);if(!STN.who)return;STN.idle=setTimeout(()=>{if(current==='station'&&STN.who){STN.who='';render()}},STN_IDLE*1000)}
+function stnRefresh(){if(current!=='station'||!STN.who)return;const s=staffById(STN.who);const t=$('#stn-today');if(t&&s){t.innerHTML=stnToday(s);bindStnToday()}}
+function bindStnToday(){$$('#stn-today [data-sdn]').forEach(b=>b.onclick=()=>{const r=WL.rows.find(x=>x.id===b.dataset.sdn);if(r){clearTimeout(STN.idle);DN.back=1;dnFromRow(r)}})}
+AFTER.station=()=>{
+  const v=$('#view');v.onpointerdown=v.oninput=v.onkeydown=stnIdle;stnIdle();
+  const ck=$('#stn-clock');if(ck){clearInterval(STN.ck);STN.ck=setInterval(()=>{const e=$('#stn-clock');if(!e){clearInterval(STN.ck);return}e.textContent=hm(new Date())},10000)}
+  $$('.stn-nm').forEach(b=>b.onclick=()=>{STN.who=STN.who===b.dataset.who?'':b.dataset.who;render()});
+  const end=$('#stn-end');if(end)end.onclick=()=>{const s=staffById(STN.who);STN.who='';if(s)delete STN.draft[s.id];render()};
+  $$('[data-sp]').forEach(b=>b.onclick=()=>{const s=staffById(STN.who);if(!s)return;punch(s,b.dataset.sp);
+    if(b.dataset.sp==='out'){STN.who='';delete STN.draft[s.id]}render()});
+  $$('[data-sf]').forEach(el=>el.oninput=()=>{const d=STN.draft[STN.who];if(d)d[el.dataset.sf]=el.value});
+  const add=$('#stn-add');if(add)add.onclick=()=>{
+    const s=staffById(STN.who),d=STN.draft[STN.who];if(!s||!d)return;
+    const miss=STN_F.filter(([k,,req])=>req&&!String(d[k]??'').trim()).map(([,l])=>l);
+    if(miss.length){toast(`${miss.join('・')}を入力してください`);const e=$(`[data-sf="${STN_F.find(([k,,r])=>r&&!String(d[k]??'').trim())[0]}"]`);if(e)e.focus();return}
+    if(toMin(d.end)<=toMin(d.start)){toast('終了は開始より後の時刻にしてください');$('[data-sf=end]').focus();return}
+    const r={id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:isoDay(new Date()),f:s.f,staff:s.id,
+      shipper:d.shipper.trim(),origin:d.origin.trim(),item:d.item.trim(),grade:d.grade.trim(),spec:d.spec.trim(),box:d.box.trim(),form:d.form.trim(),
+      people:Math.max(1,+d.people||1),qty:+d.qty||0,start:d.start,end:d.end,wage:s.hourly||0,at:Date.now()};
+    wlSave(r);toast(`作業日報を登録しました（${r.item} ${num(r.qty)}個）`);
+    STN.draft[s.id]=stnDraft(s);render();
+  };
+  bindStnToday();
 };
 
 /* ---------- labor ---------- */
@@ -1070,6 +1190,7 @@ R.worklog=()=>{
 };
 function refreshWL(newId){
   if(current==='dashboard'){const d=$('#dash-wl');if(d)d.innerHTML=dashWL()}
+  if(current==='station')stnRefresh();
   if(current!=='worklog')return;
   const st=$('#wl-st');if(st)st.innerHTML=wlStatus();
   const add=$('#wl-add');if(add)add.hidden=!(WL.canWrite&&WL.state!=='readonly');
@@ -1305,7 +1426,7 @@ R.delivery=()=>{
   if(!DN.cur)DN.cur=dnBlank();const d=DN.cur;
   return `<section class="grid dn-grid">
     <div class="card">
-      <div class="ch"><h2>納品書の内容</h2><div class="grow"></div><button class="btn ghost" id="dn-new">新しく作成</button></div>
+      <div class="ch"><h2>納品書の内容</h2><div class="grow"></div>${DN.back&&canSee('station')?'<a class="btn ghost" href="#station" style="text-decoration:none">現場の画面に戻る</a>':''}<button class="btn ghost" id="dn-new">新しく作成</button></div>
       <div class="muted" style="font-size:12px;margin:-4px 0 12px">作業日報の各行にある「納品書」から作ると、産地・品名・等級・元箱・規格（加工形態）・合計数量が入った状態で始まります。</div>
       <div id="dn-form">${dnFormHTML(d)}</div>
       <div class="dn-act"><button class="btn c" style="--c:var(--g)" id="dn-print-btn">印刷する</button><button class="btn ghost" id="dn-html" ${WL.dl?'':'hidden'}>HTMLで保存</button><button class="btn ghost" id="dn-save">記録だけ保存</button><button class="btn ghost" id="dn-pdf">PDFで保存</button></div>
