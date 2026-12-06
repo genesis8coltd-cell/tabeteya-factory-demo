@@ -629,7 +629,7 @@ addEventListener('resize',movePill);
 const inScope=f=>(scope==='all'||scope===f)&&!FACT[f].planned;
 const facts=()=>(scope==='all'?['shion','newf']:[scope]).filter(f=>!FACT[f].planned);
 
-function route(){const h=location.hash.slice(1);const first=Object.keys(VIEWS).find(canSee);current=VIEWS[h]&&canSee(h)?h:canSee('dashboard')?'dashboard':first;if(h&&h!==current)history.replaceState(null,'','#'+current);render()}
+function route(){let h=location.hash.slice(1);{const m=/^hearing-(\w+)$/.exec(h);if(m&&typeof HPAGES!=='undefined'&&HPAGES.some(p=>p.id===m[1])){HS.who=m[1];h='hearing'}}const first=Object.keys(VIEWS).find(canSee);current=VIEWS[h]&&canSee(h)?h:canSee('dashboard')?'dashboard':first;if(h&&h!==current&&!/^hearing-/.test(location.hash.slice(1)))history.replaceState(null,'','#'+current);render()}
 function applyRole(){
   const r=RO();$('#role-av').textContent=r.a;$('#role-av').style.setProperty('--c',r.c);$('#role-d').textContent=r.d;$('#role-sel').value=role;
   scope=r.scope||store.get('scope','all');$$('#scope button').forEach(x=>x.classList.toggle('on',x.dataset.s===scope));
@@ -1153,7 +1153,10 @@ async function initWorklog(){
   if(DEMO&&!store.get('worklog',null)){ // デモ用のサンプル日報（日付は今日から何日前か）
     const t=new Date();store.set('worklog',[[4,"S008","仁田","北海道","メロン","2L","5玉","3k",3,"3P",250,"09:00","09:40"],[3,"S003","広印","北海道","トマト","","","9k",3,"150g/袋",210,"09:00","09:45"],[3,"S007","土井","青森","白菜","","","15k",2,"1/4 袋詰め",96,"13:00","14:00"],[2,"S001","T.B","福島","桃","秀","15玉","",2,"ネット詰め",120,"09:00","09:30"],[2,"S006","仁田","北海道","玉ねぎ","L","","20k",3,"3P",300,"10:00","11:00"],[1,"S002","仁田","北海道","メロン","L","4玉","3k",3,"3P",380,"09:00","09:40"],[1,"S004","土井","広島","春菊","5k","","2c/s",2,"180g/袋",160,"09:00","09:50"],[1,"S005","広印","熊本","ブロッコリー","M","","9k",4,"150g/袋",420,"13:00","14:00"],[0,"S001","仁田","北海道","メロン","L","4玉","3k",3,"3P",334,"09:00","09:25"],[0,"S001","広印","北海道","トマト","","","9k",3,"150g/袋",180,"09:25","10:00"],[0,"S001","広印","北海道","トマト","","","6k",3,"150g/袋",118,"10:00","10:30"],[0,"S002","土井","青森","春菊","4k","","3c/s",2,"180g/袋",116,"10:00","10:40"],[0,"S003","T.B","福島","桃","秀","15玉","",2,"ネット詰め",94,"10:00","10:10"],[0,"S003","広印","北海道","キャベツ","","","15k",3,"150g/袋",342,"13:00","14:20"]].map((x,i)=>{const d=new Date(t);d.setDate(t.getDate()-x[0]);
       return {id:'demo'+i,date:isoDay(d),f:'shion',staff:x[1],shipper:x[2],origin:x[3],item:x[4],grade:x[5],spec:x[6],box:x[7],people:x[8],form:x[9],qty:x[10],start:x[11],end:x[12],note:'サンプル',at:i}}))}
-  const local=()=>{WL.state='local';WL.db=null;WL.rows=store.get('worklog',[]).map(normWL);refreshWL();initDelivery(null)};
+  const local=()=>{WL.state='local';WL.db=null;WL.rows=store.get('worklog',[]).map(normWL);refreshWL();initDelivery(null);dlLater()};
+  // 共有DBが使えない時（デモ版など）も、claude.ai 上ならファイル保存の仕組みを使う（GitHub Pages ではブラウザの通常ダウンロード）
+  async function dlLater(){let k=window.claude;for(let i=0;i<10&&!(k&&k.use);i++){await new Promise(r=>setTimeout(r,200));k=window.claude}
+    if(!k||!k.use)return;try{WL.dl=await k.use('downloads');const b=$('#wl-csv');if(b)b.hidden=!WL.dl;const h=$('#dn-html');if(h)h.hidden=!WL.dl}catch(e){}}
   if(DEMO||!c||!c.use){local();return}
   const timer=setTimeout(()=>{if(WL.state==='connecting'){WL.state='stale';refreshWL()}},10000);
   let db=null;try{db=await c.use('db')}catch(e){}
@@ -1305,8 +1308,8 @@ R.delivery=()=>{
       <div class="ch"><h2>納品書の内容</h2><div class="grow"></div><button class="btn ghost" id="dn-new">新しく作成</button></div>
       <div class="muted" style="font-size:12px;margin:-4px 0 12px">作業日報の各行にある「納品書」から作ると、産地・品名・等級・元箱・規格（加工形態）・合計数量が入った状態で始まります。</div>
       <div id="dn-form">${dnFormHTML(d)}</div>
-      <div class="dn-act"><button class="btn c" style="--c:var(--g)" id="dn-print-btn">印刷する</button><button class="btn ghost" id="dn-html" ${WL.dl?'':'hidden'}>HTMLで保存</button><button class="btn ghost" id="dn-save">記録だけ保存</button></div>
-      <div class="muted" style="font-size:12px;margin-top:8px">用紙は A5 縦です。印刷画面で「PDFとして保存」を選ぶとPDFになります。この画面から印刷できない環境では「HTMLで保存」したファイルをブラウザで開いて印刷してください。</div>
+      <div class="dn-act"><button class="btn c" style="--c:var(--g)" id="dn-print-btn">印刷する</button><button class="btn ghost" id="dn-html" ${WL.dl?'':'hidden'}>HTMLで保存</button><button class="btn ghost" id="dn-save">記録だけ保存</button><button class="btn ghost" id="dn-pdf">PDFで保存</button></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">用紙は A5 縦です。「PDFで保存」を押すと、A5 縦のPDFファイルをそのまま保存できます。この画面から印刷できない環境では「HTMLで保存」したファイルをブラウザで開いて印刷してください。</div>
     </div>
     <div class="dn-prev"><div class="dn-prev-h muted">印刷イメージ（A5 縦）</div><div id="dn-paper" class="dn-paper">${dnPaper(d)}</div></div>
   </section>
@@ -1346,6 +1349,7 @@ function bindDN(){
 AFTER.delivery=()=>{
   bindDN();
   $('#dn-new').onclick=()=>{DN.cur=dnBlank();dnRefresh(true)};
+  $('#dn-pdf').onclick=dnSavePDF;
   $('#dn-save').onclick=async()=>{if(!dnValid())return;if(await dnStore()){dnRefresh();toast('納品書を保存しました')}};
   $('#dn-print-btn').onclick=async()=>{if(!dnValid())return;await dnStore();dnRefresh();
     let p=$('#dn-print');if(!p){p=document.createElement('div');p.id='dn-print';document.body.appendChild(p)}
@@ -1354,6 +1358,65 @@ AFTER.delivery=()=>{
     const html=`<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>納品書 ${ea(d.date)} ${ea(d.item)}</title><style>body{margin:0;background:#fff}.wrap{max-width:148mm;margin:0 auto}${DN_CSS.replace(/#dn-print[^}]*}/,'').replace(/@media print\{.*\}$/s,'@media print{@page{size:A5 portrait;margin:8mm}.dn-p{padding:0}}')}</style></head><body><div class="wrap">${dnPaper(d)}</div></body></html>`;
     try{await WL.dl.save({filename:`納品書_${d.date}_${(d.item||'').replace(/[\\/:*?"<>|]/g,'')}.html`,data:html});toast('納品書をHTMLで保存しました')}catch(e){if(e&&e.code!=='dismissed'&&e.code!=='declined')toast('保存できませんでした')}};
 };
+// 納品書を A5 縦の PDF にする（キャンバスに描いて JPEG にし、1ページのPDFに埋め込む。外部ライブラリなし）
+function dnCanvas(d){
+  const S=8,W=148*S,H=210*S,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  const F='"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';
+  const font=(mm,b)=>c.font=`${b?700:400} ${mm*S}px ${F}`;
+  const fit=(t,mm,b,maxmm)=>{font(mm,b);while(mm>2.5&&c.measureText(t).width>maxmm*S){mm-=.25;font(mm,b)}};
+  const txt=(t,x,y,mm,b,al,maxmm)=>{t=String(t??'');if(maxmm)fit(t,mm,b,maxmm);else font(mm,b);c.textAlign=al||'left';c.fillText(t,x*S,y*S)};
+  const line=(x1,y1,x2,y2,w)=>{c.lineWidth=w*S;c.beginPath();c.moveTo(x1*S,y1*S);c.lineTo(x2*S,y2*S);c.stroke()};
+  const rect=(x,y,w,h,lw)=>{c.lineWidth=lw*S;c.strokeRect(x*S,y*S,w*S,h*S)};
+  c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#111';c.strokeStyle='#111';c.textBaseline='alphabetic';
+  const L=8,R=140;
+  // 見出しと日付
+  rect(L,9,46,12,.5);txt('納 品 書',L+23,18.2,7,true,'center');
+  const [y,m,dd]=wareki(d.date);font(4,false);
+  const parts=[['令和',4,0],[y,4.8,1],['年',4,0],[m,4.8,1],['月',4,0],[dd,4.8,1],['日',4,0]];
+  let x=R;for(let i=parts.length-1;i>=0;i--){const [t,mm,b]=parts[i];const s=String(t??'');font(mm,b);const w=b?Math.max(c.measureText(s).width/S,9):c.measureText(s).width/S;x-=w;c.textAlign='center';c.fillText(s,(x+w/2)*S,19.5*S)}
+  line(L,22.5,R,22.5,.4);
+  // 宛先と発行元
+  txt(d.to,L+1,34,6,true,'left',58);txt('様',72,34,4.5,false,'left');line(L,36,78,36,.4);
+  txt('以下の通り納品しました。',L,42,3.4,false);
+  txt(ISSUER.addr,R,28,3.2,false,'right',60);txt(ISSUER.name,R,33.5,4.2,true,'right',60);
+  txt('TEL '+ISSUER.tel,R,38.5,3.2,false,'right');txt('FAX '+ISSUER.fax,R,43.5,3.2,false,'right');
+  // 表
+  const g=d.grades.length?d.grades:[{grade:'',box:''}],n=g.length;
+  const ls=d.lines.filter(l=>l.per||l.cnt),lines=ls.length?ls:[{per:'',cnt:''}];
+  const T=48,TW=R-L,TH=TW*.3,big=15,rh=Math.min(12,(200-T-big)/(8+lines.length-1));
+  const rows=[['産地',[d.origin]],['商品名',[d.item]],['等級',g.map(x=>x.grade)],['元箱',g.map(x=>x.box)],['規格',[d.spec]],
+    ['合計数量',[d.total],'big',1],...lines.map((l,i)=>[i===0?'内訳':'',[l.per||l.cnt?`${l.per} × ${l.cnt}`:''],'',0,i]),['廃棄',[d.waste],'',1],['不良',[d.defect]]];
+  let yy=T;const th0=lines.length;
+  rows.forEach(([h,vals,kind,sep,li])=>{
+    const hh=kind==='big'?big:rh,mid=yy+hh/2+1.6*(kind==='big'?1.25:1);
+    if(sep){line(L,yy-.5,R,yy-.5,.25);line(L,yy+.5,R,yy+.5,.25)}else if(li===undefined||li===0)line(L,yy,R,yy,.25);else line(L+TH,yy,R,yy,.25);
+    if(h==='内訳')txt(h,L+TH/2,yy+rh*th0/2+1.6,4.2,true,'center');else if(h)txt(h,L+TH/2,yy+hh/2+1.6,4.2,true,'center');
+    const cw=(TW-TH)/vals.length;vals.forEach((v,i)=>{if(i)line(L+TH+cw*i,yy,L+TH+cw*i,yy+hh,.25);txt(v,L+TH+cw*i+cw/2,mid,kind==='big'?5.8:4.6,kind==='big','center',cw-4)});
+    yy+=hh});
+  line(L+TH,T,L+TH,yy,.25);rect(L,T,TW,yy-T,.5);
+  return cv;
+}
+function dnPDF(d){
+  const jpg=atob(dnCanvas(d).toDataURL('image/jpeg',.92).split(',')[1]),PW=419.53,PH=595.28,enc=new TextEncoder();
+  const chunks=[],offs=[];let len=0;const add=b=>{chunks.push(b);len+=b.length};const str=s=>add(enc.encode(s));
+  const img=Uint8Array.from(jpg,ch=>ch.charCodeAt(0)),cs=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
+  str('%PDF-1.4\n');
+  const obj=(i,body)=>{offs[i]=len;str(`${i} 0 obj\n`);body();str('\nendobj\n')};
+  obj(1,()=>str('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>str('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+  obj(3,()=>str(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`));
+  obj(4,()=>str(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+  obj(5,()=>{str(`<< /Type /XObject /Subtype /Image /Width 1184 /Height 1680 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n`);add(img);str('\nendstream')});
+  const xr=len;str(`xref\n0 6\n0000000000 65535 f \n${offs.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  const out=new Uint8Array(len);let p=0;chunks.forEach(b=>{out.set(b,p);p+=b.length});return out;
+}
+async function dnSavePDF(){
+  if(!dnValid())return;await dnStore();dnRefresh();const d=DN.cur;
+  const name=`納品書_${d.date}_${(d.item||'').replace(/[\\/:*?"<>|]/g,'')}.pdf`;let bytes;
+  try{bytes=dnPDF(d)}catch(e){toast('PDFを作れませんでした');return}
+  if(WL.dl){try{await WL.dl.save({filename:name,data:bytes});toast('納品書をPDFで保存しました')}catch(e){if(e&&e.code!=='dismissed'&&e.code!=='declined')toast('保存できませんでした')}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('納品書をPDFで保存しました');
+}
 function initDelivery(db){
   DN.db=db;
   if(!db){DN.list=store.get('delivery',[]);DN.state='local';dnRefresh();return}
@@ -1375,7 +1438,7 @@ function planCard(f){
       <div>計画 日産能力<b>${num(F.cap)} 袋</b></div><div>採用計画<b>${st.length} 名</b></div>
       <div>設備投資（仮）<b>${yen(CF.capex/1e6)}百万</b></div><div>稼働まで<b>約 ${mo} ヶ月</b></div>
     </div>
-    <div class="muted" style="font-size:11.5px;margin-top:12px">${F.equip} ／ 稼働時期・投資額・採用人数は本日のヒアリングで確定し、この画面に反映します。</div>
+    <div class="muted" style="font-size:11.5px;margin-top:12px">${F.equip} ／ 稼働時期・投資額・採用人数は12/8のヒアリングで確定し、この画面に反映します。</div>
   </div>`;
 }
 function planOnly(view){
@@ -1512,8 +1575,35 @@ const HEAR=[
  {id:'it',t:'IT環境・運用ルール',c:'var(--p)',items:[['i_net','工場内のWi-Fi・ネット環境'],['i_dev','使える端末（タブレット・スマホ・PC）'],['i_tool','今使っているツール（Excel・LINE・kintoneなど）'],['i_role','見る人・入力する人の範囲（社長・工場長・事務・従業員）'],['i_report','社長が数字を見たいタイミング（毎日・週次・月次）']]}
 ];
 const HDOCS=[['d_staff','従業員名簿（雇用区分・時給／月給）'],['d_time','直近3ヶ月分の勤怠データ'],['d_price','品目・単価表（手数料・販売・仕入）'],['d_partner','取引先一覧（仕入先・販売先）'],['d_pl','直近の試算表・資金繰り表'],['d_haccp','HACCPの衛生管理計画・記録様式'],['d_layout','工場の平面図・設備一覧'],['d_newf','新工場の計画書（図面・投資計画）']];
-const SCHED=[['2026-11-20','2026-11-21','商談・ヒアリング（本日）','var(--o)','このシートで現状・課題・必要データを確認'],['2026-11-21','2026-11-30','資料のご提出・マスタ登録','var(--y)','企業・拠点・従業員・品目・単価・取引先マスタを登録'],['2026-12-01','2026-12-19','シオン加工場で試験運用','var(--lime)','打刻・作業実績シート・HACCP記録を現場で試す'],['2026-12-14','2026-12-26','実数で調整','var(--g)','手数料単価・キャッシュフローを実績値に置き換え'],['2027-01-05','2027-01-31','シオン加工場 本番運用','var(--g)','社長ダッシュボードの運用開始・月次レビュー'],['2027-02-01','2027-03-31','新工場の準備','var(--p)','拠点追加・採用計画・設備投資の資金計画を反映'],['2027-04-01','2027-06-30','新工場 稼働・立ち上げ支援','var(--r)','稼働時期はヒアリングで確定（仮：2027年4月）']];
-const HS={a:{},done:{},docs:{},state:'connecting',db:null,q:Promise.resolve(),t:null,v:0};
+const HS={a:{},done:{},docs:{},state:'connecting',db:null,q:Promise.resolve(),t:null,v:0,who:'rep'};
+const HEAR_DAY='2026-12-08'; // 導入ヒアリングの実施日
+const SCHED=[['2026-12-08','2026-12-08','導入ヒアリング（12/8）','var(--o)','松崎代表・豊嶋事務員・シオン経理部に、それぞれのページで確認'],['2026-12-09','2026-12-18','資料のご提出・マスタ登録','var(--y)','企業・拠点・従業員・品目・単価・取引先マスタを登録'],['2026-12-21','2027-01-15','シオン加工場で試験運用','var(--lime)','打刻・作業日報・HACCP記録を現場で試す（年末年始を除く）'],['2027-01-12','2027-01-22','実数で調整','var(--g)','手数料単価・人件費・キャッシュフローを実績値に置き換え'],['2027-02-01','2027-02-26','シオン加工場 本番運用','var(--g)','社長ダッシュボードの運用開始・月次レビュー'],['2027-02-01','2027-03-31','新工場の準備','var(--p)','拠点追加・採用計画・設備投資の資金計画を反映'],['2027-04-01','2027-06-30','新工場 稼働・立ち上げ支援','var(--r)','稼働時期はヒアリングで確定（仮：2027年4月）']];
+// ヒアリングは回答する方ごとにページを分ける（回答は質問ごとに保存するので、以前の回答もそのまま引き継がれる）
+const HQ=Object.fromEntries(HEAR.flatMap(x=>x.items));
+const HDQ=Object.fromEntries(HDOCS);
+const HPAGES=[
+ {id:'rep',n:'松崎代表',d:'経営方針・新工場・取引条件',secs:[
+   {id:'rep-co',t:'会社の基本情報',c:'var(--g)',k:['co_name','co_rep','co_addr','co_no','co_fy','co_bank','co_contact']},
+   {id:'rep-site',t:'拠点と新工場の計画',c:'var(--lime)',k:['s_cap','n_place','n_sched','n_equip','n_cap','n_invest','e_hire']},
+   {id:'rep-biz',t:'取引先・品目・加工手数料',c:'var(--o)',k:['b_sup','b_cust','b_items','b_fee']},
+   {id:'rep-run',t:'見たい数字と運用ルール',c:'var(--p)',k:['m_sales','m_kpi','i_role','i_report']}],
+  docs:['d_partner','d_newf']},
+ {id:'office',n:'豊嶋事務員',d:'従業員・勤怠・現場の記録',secs:[
+   {id:'of-emp',t:'従業員・勤怠・労務',c:'var(--r)',k:['e_total','e_type','e_shift','e_clock','e_36','e_health','e_foreign']},
+   {id:'of-site',t:'シオン加工場の運用',c:'var(--lime)',k:['s_addr','s_hours','s_line','s_permit','b_yield','b_pack']},
+   {id:'of-qa',t:'生産・品質（HACCP）',c:'var(--sky)',k:['q_proc','q_haccp','q_temp','q_metal','q_lot']},
+   {id:'of-it',t:'IT環境',c:'var(--p)',k:['i_net','i_dev','i_tool']}],
+  docs:['d_staff','d_time','d_haccp','d_layout']},
+ {id:'acct',n:'シオン経理部',d:'お金の流れ・給与・単価',secs:[
+   {id:'ac-money',t:'お金の流れ（キャッシュフロー）',c:'var(--y)',k:['m_cost','m_pay','m_ar','m_stock','m_tool']},
+   {id:'ac-pay',t:'給与計算',c:'var(--r)',k:['e_close','e_payroll']},
+   {id:'ac-price',t:'単価',c:'var(--o)',k:['b_price']}],
+  docs:['d_price','d_pl']}
+].map(pg=>({...pg,secs:pg.secs.map(x=>({...x,items:x.k.map(k=>[k,HQ[k]])}))}));
+const hPage=()=>HPAGES.find(p=>p.id===HS.who)||HPAGES[0];
+const hPageDone=pg=>pg.secs.reduce((t,x)=>t+hDone(x),0);
+const hPageTot=pg=>pg.secs.reduce((t,x)=>t+x.items.length,0);
+const hPagePct=pg=>Math.round(hPageDone(pg)/hPageTot(pg)*100);
 const hTotal=()=>HEAR.reduce((s,x)=>s+x.items.length,0);
 const hDone=sec=>sec.items.filter(([k])=>HS.done[k]||(HS.a[k]||'').trim()).length;
 function hStatus(){const m={connecting:['info','読み込み中…'],live:['ok','保存済み ・ 共有'],saving:['warn','保存中…'],local:['warn','このブラウザ内に保存'],stale:['warn','接続できません。入力内容はこのページを閉じるまで保持されます']}[HS.state];return `<span class="chip ${m[0]}">${m[1]}</span>`}
@@ -1526,27 +1616,29 @@ function gantt(){
     <div class="g-today" style="left:calc(var(--gl) + (100% - var(--gl)) * ${today/100})"><span>今日</span></div></div>`;
 }
 R.hearing=()=>{
-  const tot=hTotal(),dn=HEAR.reduce((s,x)=>s+hDone(x),0),pct=Math.round(dn/tot*100),C=2*Math.PI*40;
+  const pg=hPage(),pct=hPagePct(pg),C=2*Math.PI*40;const hd=HEAR_DAY.split('-').map(Number);
   return `
   <section class="hero"><span class="glow"></span><span class="glow b"></span>
-    <div class="grow" style="position:relative"><div class="eyebrow" style="color:var(--rail-muted)">導入ヒアリングシート ・ ${TODAY.getFullYear()}年${TODAY.getMonth()+1}月${TODAY.getDate()}日</div>
-      <h2>システムを御社仕様に仕上げるために、<br>マスタとデータを確認させてください。</h2><p>回答はこの画面に自動保存され、そのまま各マスタの登録に使います。</p></div>
+    <div class="grow" style="position:relative"><div class="eyebrow" style="color:var(--rail-muted)">導入ヒアリングシート ・ ${hd[0]}年${hd[1]}月${hd[2]}日 ・ ${pg.n}</div>
+      <h2>${pg.n}に確認させていただきたいこと</h2><p>${pg.d}について伺います。回答はこの画面に自動保存され、そのまま各マスタの登録に使います。</p></div>
     <div class="ring" style="--c:var(--y)"><svg viewBox="0 0 100 100"><circle class="bgc" cx="50" cy="50" r="40" style="stroke:rgba(255,255,255,.12)"/><circle class="fg" id="h-ring" cx="50" cy="50" r="40" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C*(1-pct/100)}"/></svg><div class="center"><div><b id="h-pct" style="color:#fff">${pct}%</b><br><span style="color:var(--rail-muted)">確認済み</span></div></div></div>
   </section>
-  <section class="card"><div class="ch"><h2>導入スケジュール（案）</h2><span class="chip info">本日の商談から約2ヶ月でシオン加工場の本番運用へ</span></div>${gantt()}</section>
-  <section class="card"><div class="ch"><h2>ヒアリング項目</h2><span id="h-st">${hStatus()}</span><div class="grow"></div><button class="btn ghost" id="h-copy">回答をコピー</button></div>
-    <div class="hgrid">${HEAR.map(sec=>`<div class="hsec" style="--c:${sec.c}" data-sec="${sec.id}"><div class="hs-h"><b>${sec.t}</b><span class="num hs-n">${hDone(sec)} / ${sec.items.length}</span></div><div class="bar"><i data-w="${hDone(sec)/sec.items.length*100}" style="--c:${sec.c}"></i></div>
+  <section class="card"><div class="ch"><h2>ヒアリング項目</h2><span id="h-st">${hStatus()}</span><div class="grow"></div><button class="btn ghost" id="h-copy">${pg.n}の回答をコピー</button></div>
+    <div class="toolbar"><div class="tabs" id="h-who">${HPAGES.map(p=>`<button data-who="${p.id}" class="${p.id===pg.id?'on':''}">${p.n}<span class="num" data-whon="${p.id}" style="margin-left:6px;font-size:11px;color:var(--muted)">${hPagePct(p)}%</span></button>`).join('')}</div></div>
+    <div class="hgrid">${pg.secs.map(sec=>`<div class="hsec" style="--c:${sec.c}" data-sec="${sec.id}"><div class="hs-h"><b>${sec.t}</b><span class="num hs-n">${hDone(sec)} / ${sec.items.length}</span></div><div class="bar"><i data-w="${hDone(sec)/sec.items.length*100}" style="--c:${sec.c}"></i></div>
       ${sec.items.map(([k,q])=>`<div class="hq ${HS.done[k]?'ok':''}"><label class="hq-l"><input type="checkbox" data-hd="${k}" ${HS.done[k]?'checked':''} aria-label="${q} を確認済みにする"><span>${q}</span></label><textarea rows="1" data-ha="${k}" id="ha-${k}" placeholder="回答・メモ" aria-label="${q}">${(HS.a[k]||'').replace(/</g,'&lt;')}</textarea></div>`).join('')}</div>`).join('')}
-      <div class="hsec" style="--c:var(--brown)"><div class="hs-h"><b>ご提出いただきたい資料</b><span class="num hs-n" id="h-docn">${HDOCS.filter(([k])=>HS.docs[k]).length} / ${HDOCS.length}</span></div>
-      ${HDOCS.map(([k,l])=>`<label class="hdoc"><input type="checkbox" data-hdoc="${k}" ${HS.docs[k]?'checked':''}><span>${l}</span></label>`).join('')}
+      <div class="hsec" style="--c:var(--brown)"><div class="hs-h"><b>ご提出いただきたい資料</b><span class="num hs-n" id="h-docn">${pg.docs.filter(k=>HS.docs[k]).length} / ${pg.docs.length}</span></div>
+      ${pg.docs.map(k=>`<label class="hdoc"><input type="checkbox" data-hdoc="${k}" ${HS.docs[k]?'checked':''}><span>${HDQ[k]}</span></label>`).join('')}
       <div class="muted" style="font-size:12px;margin-top:8px">Excel・PDF・写真など、今お使いの形式のままで大丈夫です。</div></div>
-    </div></section>`;
+    </div></section>
+  <section class="card"><div class="ch"><h2>導入スケジュール（案）</h2><span class="chip info">12/8のヒアリングから約2ヶ月でシオン加工場の本番運用へ</span></div>${gantt()}</section>`;
 };
 function hRefreshMeta(){
-  const tot=hTotal(),dn=HEAR.reduce((s,x)=>s+hDone(x),0),pct=Math.round(dn/tot*100),C=2*Math.PI*40;
+  const pg=hPage(),pct=hPagePct(pg),C=2*Math.PI*40;
   const r=$('#h-ring');if(r){r.style.strokeDashoffset=C*(1-pct/100);$('#h-pct').textContent=pct+'%'}
-  HEAR.forEach(sec=>{const el=$(`[data-sec="${sec.id}"]`);if(!el)return;const d=hDone(sec);el.querySelector('.hs-n').textContent=`${d} / ${sec.items.length}`;el.querySelector('.bar i').style.width=d/sec.items.length*100+'%'});
-  const dn2=$('#h-docn');if(dn2)dn2.textContent=`${HDOCS.filter(([k])=>HS.docs[k]).length} / ${HDOCS.length}`;
+  HPAGES.forEach(p=>{const e=$(`[data-whon="${p.id}"]`);if(e)e.textContent=hPagePct(p)+'%'});
+  pg.secs.forEach(sec=>{const el=$(`[data-sec="${sec.id}"]`);if(!el)return;const d=hDone(sec);el.querySelector('.hs-n').textContent=`${d} / ${sec.items.length}`;el.querySelector('.bar i').style.width=d/sec.items.length*100+'%'});
+  const dn2=$('#h-docn');if(dn2)dn2.textContent=`${pg.docs.filter(k=>HS.docs[k]).length} / ${pg.docs.length}`;
   const st=$('#h-st');if(st)st.innerHTML=hStatus();
 }
 function hSave(){
@@ -1562,8 +1654,9 @@ AFTER.hearing=()=>{
   $$('[data-ha]').forEach(t=>{hAutosize(t);t.addEventListener('input',()=>{HS.a[t.dataset.ha]=t.value;hAutosize(t);hRefreshMeta();hSave()})});
   $$('[data-hd]').forEach(c=>c.addEventListener('change',()=>{HS.done[c.dataset.hd]=c.checked;c.closest('.hq').classList.toggle('ok',c.checked);hRefreshMeta();hSave()}));
   $$('[data-hdoc]').forEach(c=>c.addEventListener('change',()=>{HS.docs[c.dataset.hdoc]=c.checked;hRefreshMeta();hSave()}));
-  $('#h-copy').onclick=()=>{
-    const t=['TABETEYA加工場システム 導入ヒアリング（'+ymd(new Date())+'）',...HEAR.flatMap(s=>['','■ '+s.t,...s.items.map(([k,q])=>`${HS.done[k]?'☑':'☐'} ${q}：${HS.a[k]||''}`)]),'','■ ご提出資料',...HDOCS.map(([k,l])=>`${HS.docs[k]?'☑':'☐'} ${l}`)].join('\n');
+  $$('#h-who [data-who]').forEach(b=>b.onclick=()=>{if(HS.who===b.dataset.who)return;history.replaceState(null,'','#hearing-'+b.dataset.who);HS.who=b.dataset.who;render()});
+  $('#h-copy').onclick=()=>{const pg=hPage();
+    const t=['TABETEYA加工場システム 導入ヒアリング（'+HEAR_DAY.replace(/-/g,'/')+'・'+pg.n+'）',...pg.secs.flatMap(s=>['','■ '+s.t,...s.items.map(([k,q])=>`${HS.done[k]?'☑':'☐'} ${q}：${HS.a[k]||''}`)]),'','■ ご提出資料',...pg.docs.map(k=>`${HS.docs[k]?'☑':'☐'} ${HDQ[k]}`)].join('\n');
     const fb=()=>{const ta=document.createElement('textarea');ta.value=t;ta.className='copybox';$('#h-copy').closest('.card').appendChild(ta);ta.select();toast('選択された内容をコピーしてください（⌘C / Ctrl+C）')};
     try{navigator.clipboard.writeText(t).then(()=>toast('回答をコピーしました。議事録やメールに貼り付けできます'),fb)}catch(e){fb()}};
 };
