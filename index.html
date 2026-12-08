@@ -959,7 +959,7 @@ function stnState(s){
 }
 const stnStaff=()=>STAFF.filter(s=>inScope(s.f)&&!FACT[s.f].planned);
 const stnRows=id=>{const t=isoDay(new Date());return WL.rows.filter(r=>r.staff===id&&r.date===t).sort((a,b)=>(a.start||'').localeCompare(b.start||''))};
-const STN_F=[['shipper','荷主'],['origin','産地'],['item','品名',1],['grade','等級'],['spec','規格'],['box','元箱'],['form','加工形態'],['people','人数',1,'number'],['qty','加工数',1,'number'],['start','開始',1,'time'],['end','終了',1,'time']];
+const STN_F=[['shipper','荷主'],['origin','産地'],['item','品名',1],['grade','等級'],['spec','規格'],['box','元箱'],['form','加工形態',1],['people','人数',1,'number'],['qty','加工数',1,'number'],['start','開始',1,'time'],['end','終了',1,'time']];
 function stnDraft(s){
   // 今日の自分の直前の日報から、荷主・産地・品名などを引き継ぐ（紙の「〃」と同じ）。開始は直前の終了か出勤時刻
   const rows=stnRows(s.id),last=rows[rows.length-1],n=new Date();
