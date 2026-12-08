@@ -302,7 +302,7 @@ details.master[open] summary::after{transform:rotate(45deg)}
 .sheet input:disabled,.sheet select:disabled{opacity:1;-webkit-text-fill-color:var(--ink)}
 .sheet .calc{padding:8px 10px;background:color-mix(in srgb,var(--surface2) 55%,transparent);font-family:var(--f-num);text-align:right}
 .sheet .qty{background:color-mix(in srgb,var(--y) 10%,transparent)}
-.sheet .w-staff{min-width:150px}.sheet .w-note{min-width:160px}
+.sheet .uc{min-width:96px;font-weight:700;color:var(--ink)}.sheet .w-staff{min-width:150px}.sheet .w-note{min-width:160px}
 .sheet tr.new{animation:rowin .9s ease}
 .sheet tr.saved .calc{animation:flash .9s ease}
 @keyframes rowin{from{background:color-mix(in srgb,var(--g) 25%,transparent)}}
@@ -1145,7 +1145,7 @@ function wlRow(r,isNew){
     <td><input type="date" data-k="date" value="${r.date||''}" ${ro} aria-label="日付"></td>
     <td><select data-k="f" ${ro} aria-label="拠点">${opt(Object.values(FACT).filter(F=>!F.planned).map(F=>[F.key,F.name.replace('加工場','')]),r.f)}</select></td>
     <td class="w-staff"><select data-k="staff" ${ro} aria-label="氏名">${opt(staffOpts,r.staff)}</select></td>
-    ${WL_COLS.map(([k,l,c])=>txt(k,l,c)).join('')}
+    ${WL_COLS.map(([k,l,c])=>txt(k,l,c)+(k==='spec'&&showCost()?`<td class="calc uc" data-c="uc">${ucOf(r)?yen1(ucOf(r)):'—'}</td>`:'')).join('')}
     <td class="w-xs"><input type="number" min="1" data-k="people" value="${r.people||1}" class="r" ${ro} aria-label="人数"></td>
     ${txt('form','加工形態','w-m')}
     <td class="qty"><input type="number" min="0" data-k="qty" value="${r.qty||0}" class="r" ${ro} aria-label="加工数"></td>
@@ -1154,12 +1154,12 @@ function wlRow(r,isNew){
     <td class="calc" data-c="h">${f1(hrsOf(r))}</td>
     <td class="calc" data-c="mh">${f1(mhOf(r))}</td>
     <td class="calc" data-c="rate">${rateOf(r)?f1(rateOf(r)):'—'}</td>
-    ${showCost()?`<td class="w-xs"><input type="number" min="0" step="10" data-k="wage" value="${wageOf(r)}" class="r" ${ro} aria-label="時給"></td><td class="calc" data-c="cost">${yen(costOf(r))}</td><td class="calc" data-c="uc">${ucOf(r)?yen1(ucOf(r)):'—'}</td>`:`<td class="calc" data-c="pct">${pctChip(r)}</td>`}
+    ${showCost()?`<td class="w-xs"><input type="number" min="0" step="10" data-k="wage" value="${wageOf(r)}" class="r" ${ro} aria-label="時給"></td><td class="calc" data-c="cost">${yen(costOf(r))}</td>`:`<td class="calc" data-c="pct">${pctChip(r)}</td>`}
     <td><button class="lnk" data-dn="${r.id}">納品書</button></td>
     <td>${ro?'':`<button class="del ${WL.del===r.id?'armed':''}" data-del="${r.id}" aria-label="この行を削除">${WL.del===r.id?'削除する':'×'}</button>`}</td></tr>`;
 }
 function pctChip(r){const p=stdPct(r);if(!p)return '<span class="muted">—</span>';return `<span class="chip" style="--c:${pctColor(p)}">${Math.round(p)}%</span>`}
-function wlTotals(rows){const q=wlQty(rows),mh=wlMH(rows);return `<tr class="tot"><td colspan="11">合計（表示中 ${rows.length}件）</td><td class="calc">${num(q)}</td><td colspan="2"></td><td class="calc">${f1(rows.reduce((s,r)=>s+hrsOf(r),0))}</td><td class="calc">${f1(mh)}</td><td class="calc">${mh?f1(q/mh):'—'}</td>${showCost()?`<td></td><td class="calc">${yen(wlCost(rows))}</td><td class="calc">${q?yen1(wlUC(rows)):'—'}</td><td colspan="2"></td>`:'<td colspan="3"></td>'}</tr>`}
+function wlTotals(rows){const q=wlQty(rows),mh=wlMH(rows);const C=showCost();return `<tr class="tot">${C?`<td colspan="8">合計（表示中 ${rows.length}件）</td><td class="calc">${q?yen1(wlUC(rows)):'—'}</td><td colspan="3"></td>`:`<td colspan="11">合計（表示中 ${rows.length}件）</td>`}<td class="calc">${num(q)}</td><td colspan="2"></td><td class="calc">${f1(rows.reduce((s,r)=>s+hrsOf(r),0))}</td><td class="calc">${f1(mh)}</td><td class="calc">${mh?f1(q/mh):'—'}</td>${C?`<td></td><td class="calc">${yen(wlCost(rows))}</td><td colspan="2"></td>`:'<td colspan="3"></td>'}</tr>`}
 function wlBody(rows,newId){return rows.length?rows.map(r=>wlRow(r,r.id===newId)).join('')+wlTotals(rows):`<tr><td colspan="${showCost()?22:20}"><div class="empty">${WL.state==='connecting'?'共有シートを読み込んでいます…':'条件に合う作業日報はありません。「行を追加」で最初の記録を入力できます。'}</div></td></tr>`}
 const wlShipOpts=()=>[...new Set(WL.rows.filter(r=>inScope(r.f)).map(r=>r.shipper).filter(Boolean))].sort();
 
@@ -1184,7 +1184,7 @@ R.worklog=()=>{
       <button class="btn c" style="--c:var(--g)" id="wl-add" ${WL.canWrite&&WL.state!=='readonly'?'':'hidden'}>＋ 行を追加</button>
     </div>
     <div id="wl-dls">${wlLists()}</div>
-    <div class="tbl-wrap sheet ${showCost()?'cost':''}"><table><thead><tr><th>日付</th><th>拠点</th><th>氏名</th><th>荷主</th><th>産地</th><th>品名</th><th>等級</th><th>規格</th><th>元箱</th><th>人数</th><th>加工形態</th><th>加工数</th><th>開始</th><th>終了</th><th>作業h</th><th>人時</th><th>個/人時</th>${showCost()?'<th>時給(円)</th><th>人件費</th><th>単価(円/個)</th>':'<th>標準比</th>'}<th>納品書</th><th></th></tr></thead><tbody id="wl-body">${wlBody(rows)}</tbody></table></div>
+    <div class="tbl-wrap sheet ${showCost()?'cost':''}"><table><thead><tr><th>日付</th><th>拠点</th><th>氏名</th><th>荷主</th><th>産地</th><th>品名</th><th>等級</th><th>規格</th>${showCost()?'<th class="uc">単価(円/個)</th>':''}<th>元箱</th><th>人数</th><th>加工形態</th><th>加工数</th><th>開始</th><th>終了</th><th>作業h</th><th>人時</th><th>個/人時</th>${showCost()?'<th>時給(円)</th><th>人件費</th>':'<th>標準比</th>'}<th>納品書</th><th></th></tr></thead><tbody id="wl-body">${wlBody(rows)}</tbody></table></div>
     <div class="muted" style="font-size:12px;margin-top:10px">紙の作業日報と同じ項目です。セルを書き換えると自動で保存され、社長ダッシュボードにも即時反映されます。${showCost()?'単価は「人数 × 作業時間 × 時給 ÷ 加工数」で自動計算します（例：6人 × 1時間 × 1,000円 ÷ 600個 ＝ 10円/個）。時給は氏名を選ぶとマスタの値が入り、班の平均時給などに書き換えることもできます。':'作業h・人時（人数×作業時間）・個/人時・標準比は自動計算です。'}「納品書」でその行の内容から納品書を作成できます。</div>
   </section>`;
 };
@@ -1220,9 +1220,9 @@ async function wlDelete(id){
 function wlTSV(rows,sep){
   const q=v=>{v=String(v??'');return sep===','&&/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v.replace(/\t/g,' ')};
   const C=showCost();
-  const head=['日付','拠点','氏名','荷主','産地','品名','等級','規格','元箱','人数','加工形態','加工数','開始','終了','作業h','人時','個/人時',...(C?['時給','人件費','単価(円/個)']:['標準比%'])];
+  const head=['日付','拠点','氏名','荷主','産地','品名','等級','規格',...(C?['単価(円/個)']:[]),'元箱','人数','加工形態','加工数','開始','終了','作業h','人時','個/人時',...(C?['時給','人件費']:['標準比%'])];
   const n1=n=>Math.round(n*10)/10;
-  return [head,...rows.map(r=>[r.date,FACT[r.f]?.name,staffById(r.staff)?.name,r.shipper,r.origin,r.item,r.grade,r.spec,r.box,r.people||1,r.form,r.qty||0,r.start,r.end,n1(hrsOf(r)),n1(mhOf(r)),rateOf(r)?n1(rateOf(r)):'',...(C?[wageOf(r),Math.round(costOf(r)),ucOf(r)?n1(ucOf(r)):'']:[Math.round(stdPct(r))||''])])].map(a=>a.map(q).join(sep)).join('\n');
+  return [head,...rows.map(r=>[r.date,FACT[r.f]?.name,staffById(r.staff)?.name,r.shipper,r.origin,r.item,r.grade,r.spec,...(C?[ucOf(r)?n1(ucOf(r)):'']:[]),r.box,r.people||1,r.form,r.qty||0,r.start,r.end,n1(hrsOf(r)),n1(mhOf(r)),rateOf(r)?n1(rateOf(r)):'',...(C?[wageOf(r),Math.round(costOf(r))]:[Math.round(stdPct(r))||''])])].map(a=>a.map(q).join(sep)).join('\n');
 }
 function bindWLDynamic(){
   $$('#wl-body [data-k]').forEach(el=>el.addEventListener('change',()=>{
@@ -1365,17 +1365,18 @@ function dnFromRow(r){
   DN.cur={...dnBlank(),date:r.date||isoDay(new Date()),origin:dnOrigin(r.origin),item:r.item||'',grades:[{grade:r.grade||'',box:r.box||''}],spec:r.form||'',total:r.qty?String(r.qty):'',src:r.id};
   if(current==='delivery')render();else location.hash='#delivery';
 }
-function dnPaper(d){
+function dnPaper(d,copy){
   const [y,m,dd]=wareki(d.date);const g=d.grades.length?d.grades:[{grade:'',box:''}];const n=g.length;
   const ls=d.lines.filter(l=>l.per||l.cnt);const lines=ls.length?ls:[{per:'',cnt:''}];
+  const rh=Math.min(10.5,148/(lines.length+8.4)).toFixed(2);  // 印刷時の1行の高さ(mm)。内訳が増えても A5 の半分に収める
   const cell=v=>`<td colspan="${n}">${ea(v)}</td>`;
   return `<div class="dn-p">
-  <div class="dn-hd"><div class="dn-title">納 品 書</div><div class="dn-date">令和<b>${y}</b>年<b>${m}</b>月<b>${dd}</b>日</div></div>
+  <div class="dn-hd"><div class="dn-title">納 品 書${copy?'<small>（控）</small>':''}</div><div class="dn-date">令和<b>${y}</b>年<b>${m}</b>月<b>${dd}</b>日</div></div>
   <div class="dn-mid">
     <div class="dn-to"><div class="dn-to-l"><span class="dn-to-n">${ea(d.to)}</span><span>様</span></div><div class="dn-lead">以下の通り納品しました。</div></div>
     <div class="dn-from">${ea(ISSUER.addr)}<br><span class="dn-co">${ea(ISSUER.name)}</span><br>TEL ${ea(ISSUER.tel)}<br>FAX ${ea(ISSUER.fax)}</div>
   </div>
-  <table class="dn-t">
+  <table class="dn-t" style="--rh:${rh}mm">
     <tr><th>産地</th>${cell(d.origin)}</tr>
     <tr><th>商品名</th>${cell(d.item)}</tr>
     <tr><th>等級</th>${g.map(x=>`<td>${ea(x.grade)}</td>`).join('')}</tr>
@@ -1400,7 +1401,13 @@ const DN_CSS=`.dn-p{background:#fff;color:#111;font-family:"Noto Sans JP","Hirag
 .dn-t th{width:30%;font-weight:600;letter-spacing:.05em}.dn-t td{font-size:18px}
 .dn-t tr.dn-sep>*{border-top:4px double #111}.dn-t .dn-big{font-size:22px;font-weight:700;height:52px}
 #dn-print{display:none}
-@media print{@page{size:A5 portrait;margin:8mm}body>*:not(#dn-print){display:none!important}#dn-print{display:block!important}#dn-print .dn-p{padding:0}}`;
+.dn-title small{font-size:.62em;letter-spacing:.1em;font-weight:600}
+.dn-sheet{display:flex;width:297mm;height:210mm;background:#fff;box-sizing:border-box}
+.dn-half{width:148.5mm;height:210mm;box-sizing:border-box;padding:9mm 8mm;overflow:hidden}.dn-half+.dn-half{border-left:.3mm dashed #999}
+.dn-sheet .dn-p{padding:0}.dn-sheet .dn-t th,.dn-sheet .dn-t td{height:var(--rh);padding:0 3mm}.dn-sheet .dn-t .dn-big{height:calc(var(--rh) * 1.3)}
+@media print{@page{size:A4 landscape;margin:0}html,body{margin:0}body>*:not(#dn-print){display:none!important}#dn-print{display:block!important}.dn-sheet{break-inside:avoid;page-break-inside:avoid}}`;
+// A4横1枚：左が納品書、右が控え（真ん中で切ると A5 縦が2枚）
+const dnSheet=d=>`<div class="dn-sheet"><div class="dn-half">${dnPaper(d)}</div><div class="dn-half">${dnPaper(d,1)}</div></div>`;
 function dnFormHTML(d){
   const ro=!WL.canWrite?'disabled':'';
   const row=(l,h)=>`<label>${l}</label><div>${h}</div>`;
@@ -1430,9 +1437,9 @@ R.delivery=()=>{
       <div class="muted" style="font-size:12px;margin:-4px 0 12px">作業日報の各行にある「納品書」から作ると、産地・品名・等級・元箱・規格（加工形態）・合計数量が入った状態で始まります。</div>
       <div id="dn-form">${dnFormHTML(d)}</div>
       <div class="dn-act"><button class="btn c" style="--c:var(--g)" id="dn-print-btn">印刷する</button><button class="btn ghost" id="dn-html" ${WL.dl?'':'hidden'}>HTMLで保存</button><button class="btn ghost" id="dn-save">記録だけ保存</button><button class="btn ghost" id="dn-pdf">PDFで保存</button></div>
-      <div class="muted" style="font-size:12px;margin-top:8px">用紙は A5 縦です。「PDFで保存」を押すと、A5 縦のPDFファイルをそのまま保存できます。この画面から印刷できない環境では「HTMLで保存」したファイルをブラウザで開いて印刷してください。</div>
+      <div class="muted" style="font-size:12px;margin-top:8px">A4 横の1枚に、左に納品書・右に控えを並べて印刷します（真ん中の点線で切ると A5 縦が2枚）。「PDFで保存」を押すと、同じ形の PDF を保存できます。この画面から印刷できない環境では「HTMLで保存」したファイルをブラウザで開いて印刷してください。</div>
     </div>
-    <div class="dn-prev"><div class="dn-prev-h muted">印刷イメージ（A5 縦）</div><div id="dn-paper" class="dn-paper">${dnPaper(d)}</div></div>
+    <div class="dn-prev"><div class="dn-prev-h muted">印刷イメージ（A4 横の左半分。右半分に同じ内容の控えが並びます）</div><div id="dn-paper" class="dn-paper">${dnPaper(d)}</div></div>
   </section>
   <section class="card"><div class="ch"><h2>保存した納品書</h2><div class="grow"></div><span class="muted" style="font-size:12px">行を押すと内容を開きます</span></div><div id="dn-list">${dnListHTML()}</div></section>`;
 };
@@ -1474,24 +1481,31 @@ AFTER.delivery=()=>{
   $('#dn-save').onclick=async()=>{if(!dnValid())return;if(await dnStore()){dnRefresh();toast('納品書を保存しました')}};
   $('#dn-print-btn').onclick=async()=>{if(!dnValid())return;await dnStore();dnRefresh();
     let p=$('#dn-print');if(!p){p=document.createElement('div');p.id='dn-print';document.body.appendChild(p)}
-    p.innerHTML=dnPaper(DN.cur);try{window.print()}catch(e){toast('この画面からは印刷できません。「HTMLで保存」をお使いください')}};
+    p.innerHTML=dnSheet(DN.cur);try{window.print()}catch(e){toast('この画面からは印刷できません。「HTMLで保存」をお使いください')}};
   $('#dn-html').onclick=async()=>{if(!dnValid())return;await dnStore();dnRefresh();const d=DN.cur;
-    const html=`<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>納品書 ${ea(d.date)} ${ea(d.item)}</title><style>body{margin:0;background:#fff}.wrap{max-width:148mm;margin:0 auto}${DN_CSS.replace(/#dn-print[^}]*}/,'').replace(/@media print\{.*\}$/s,'@media print{@page{size:A5 portrait;margin:8mm}.dn-p{padding:0}}')}</style></head><body><div class="wrap">${dnPaper(d)}</div></body></html>`;
+    const html=`<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>納品書 ${ea(d.date)} ${ea(d.item)}</title><style>body{margin:0;background:#fff}${DN_CSS.replace(/#dn-print[^}]*}/,'').replace(/@media print\{.*\}`?$/s,'@media print{@page{size:A4 landscape;margin:0}}')}</style></head><body>${dnSheet(d)}</body></html>`;
     try{await WL.dl.save({filename:`納品書_${d.date}_${(d.item||'').replace(/[\\/:*?"<>|]/g,'')}.html`,data:html});toast('納品書をHTMLで保存しました')}catch(e){if(e&&e.code!=='dismissed'&&e.code!=='declined')toast('保存できませんでした')}};
 };
-// 納品書を A5 縦の PDF にする（キャンバスに描いて JPEG にし、1ページのPDFに埋め込む。外部ライブラリなし）
+// 納品書を A4 横の PDF にする（左に納品書・右に控え。キャンバスに描いて JPEG にし、1ページのPDFに埋め込む。外部ライブラリなし）
 function dnCanvas(d){
-  const S=8,W=148*S,H=210*S,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  const S=8,W=297*S,H=210*S,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  [0,148.5].forEach((ox,k)=>{c.save();c.translate(ox*S,0);dnDraw(c,d,k===1);c.restore()});
+  c.strokeStyle='#999';c.lineWidth=.3*S;c.setLineDash([2*S,1.5*S]);c.beginPath();c.moveTo(148.5*S,0);c.lineTo(148.5*S,H);c.stroke();
+  return cv;
+}
+function dnDraw(c,d,copy){
+  const S=8;
   const F='"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';
   const font=(mm,b)=>c.font=`${b?700:400} ${mm*S}px ${F}`;
   const fit=(t,mm,b,maxmm)=>{font(mm,b);while(mm>2.5&&c.measureText(t).width>maxmm*S){mm-=.25;font(mm,b)}};
   const txt=(t,x,y,mm,b,al,maxmm)=>{t=String(t??'');if(maxmm)fit(t,mm,b,maxmm);else font(mm,b);c.textAlign=al||'left';c.fillText(t,x*S,y*S)};
   const line=(x1,y1,x2,y2,w)=>{c.lineWidth=w*S;c.beginPath();c.moveTo(x1*S,y1*S);c.lineTo(x2*S,y2*S);c.stroke()};
   const rect=(x,y,w,h,lw)=>{c.lineWidth=lw*S;c.strokeRect(x*S,y*S,w*S,h*S)};
-  c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#111';c.strokeStyle='#111';c.textBaseline='alphabetic';
+  c.fillStyle='#111';c.strokeStyle='#111';c.textBaseline='alphabetic';
   const L=8,R=140;
   // 見出しと日付
-  rect(L,9,46,12,.5);txt('納 品 書',L+23,18.2,7,true,'center');
+  if(copy){rect(L,9,62,12,.5);txt('納 品 書',L+24,18.2,7,true,'center');txt('（控）',L+51,18.2,4.4,true,'center')}else{rect(L,9,46,12,.5);txt('納 品 書',L+23,18.2,7,true,'center')}
   const [y,m,dd]=wareki(d.date);font(4,false);
   const parts=[['令和',4,0],[y,4.8,1],['年',4,0],[m,4.8,1],['月',4,0],[dd,4.8,1],['日',4,0]];
   let x=R;for(let i=parts.length-1;i>=0;i--){const [t,mm,b]=parts[i];const s=String(t??'');font(mm,b);const w=b?Math.max(c.measureText(s).width/S,9):c.measureText(s).width/S;x-=w;c.textAlign='center';c.fillText(s,(x+w/2)*S,19.5*S)}
@@ -1515,10 +1529,9 @@ function dnCanvas(d){
     const cw=(TW-TH)/vals.length;vals.forEach((v,i)=>{if(i)line(L+TH+cw*i,yy,L+TH+cw*i,yy+hh,.25);txt(v,L+TH+cw*i+cw/2,mid,kind==='big'?5.8:4.6,kind==='big','center',cw-4)});
     yy+=hh});
   line(L+TH,T,L+TH,yy,.25);rect(L,T,TW,yy-T,.5);
-  return cv;
 }
 function dnPDF(d){
-  const jpg=atob(dnCanvas(d).toDataURL('image/jpeg',.92).split(',')[1]),PW=419.53,PH=595.28,enc=new TextEncoder();
+  const jpg=atob(dnCanvas(d).toDataURL('image/jpeg',.92).split(',')[1]),PW=841.89,PH=595.28,enc=new TextEncoder();
   const chunks=[],offs=[];let len=0;const add=b=>{chunks.push(b);len+=b.length};const str=s=>add(enc.encode(s));
   const img=Uint8Array.from(jpg,ch=>ch.charCodeAt(0)),cs=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
   str('%PDF-1.4\n');
@@ -1527,7 +1540,7 @@ function dnPDF(d){
   obj(2,()=>str('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
   obj(3,()=>str(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`));
   obj(4,()=>str(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
-  obj(5,()=>{str(`<< /Type /XObject /Subtype /Image /Width 1184 /Height 1680 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n`);add(img);str('\nendstream')});
+  obj(5,()=>{str(`<< /Type /XObject /Subtype /Image /Width 2376 /Height 1680 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n`);add(img);str('\nendstream')});
   const xr=len;str(`xref\n0 6\n0000000000 65535 f \n${offs.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
   const out=new Uint8Array(len);let p=0;chunks.forEach(b=>{out.set(b,p);p+=b.length});return out;
 }
