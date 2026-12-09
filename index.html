@@ -284,6 +284,8 @@ details.master[open] summary::after{transform:rotate(45deg)}
 .dn-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .dn-prev{position:sticky;top:16px}.dn-prev-h{font-size:12px;margin:0 0 8px}
 .dn-paper{max-width:560px;border:1px solid var(--line)}
+.inv-period{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:12px 2px 14px;border-bottom:1px solid var(--line);margin-bottom:6px;font-size:13px}.inv-period b{font-size:15px}.inv-period .inv-big{font-size:22px;color:var(--ink)}
+.inv-t{width:100%}.inv-t .r{text-align:right}.inv-t .inv-pr input{width:110px;text-align:right;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface2);font:inherit;color:var(--ink)}.inv-t tr.tot td{font-weight:600;background:var(--surface2)}
 .dn-hist tr[data-open]{cursor:pointer}.dn-hist tr.sel td{background:var(--surface2)}.dn-hist .r{text-align:right}
 @media (max-width:980px){.dn-grid{grid-template-columns:minmax(0,1fr)}.dn-prev{position:static}}
 .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
@@ -292,7 +294,7 @@ details.master[open] summary::after{transform:rotate(45deg)}
 .tabs button{border:0;background:none;padding:6px 12px;border-radius:9px;font-size:13px;color:var(--muted);transition:background .25s,color .25s}
 .tabs button.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow);font-weight:700}
 .sheet{border:1px solid var(--line);border-radius:14px;max-height:560px;overflow:auto;margin:0}
-.sheet table{min-width:1900px}.sheet.cost table{min-width:2150px}
+.sheet table{min-width:2060px}.sheet.cost table{min-width:2310px}
 .sheet thead th{position:sticky;top:0;background:var(--surface2);z-index:1;border-right:1px solid var(--line)}
 .sheet td{padding:0;border-right:1px solid var(--line)}
 .sheet td:last-child,.sheet th:last-child{border-right:0}
@@ -633,6 +635,7 @@ const VIEWS={
   simulator:{t:'加工手数料シミュレーター',s:'ケース数 → 袋数 → 手数料を2工場で同時試算',c:'var(--y)',ic:'<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/>',sm:'Fee Calc'},
   worklog:{t:'作業日報',s:'荷主・品名・加工形態ごとに、誰が何人で何時間かけていくつ加工したかを記録',c:'var(--lime)',ic:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',sm:'Daily Report'},
   delivery:{t:'納品書',s:'作業日報から納品書を作成し、紙と同じ形式で印刷・保存',c:'var(--sky)',ic:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h8"/>',sm:'Delivery'},
+  invoice:{t:'請求書',s:'保存した納品書を締め日ごとに日付順でまとめ、請求書を印刷',c:'var(--sky)',ic:'<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M12 13.5v4M10 15.5h4"/>',sm:'Invoice'},
   production:{t:'生産・品質管理',s:'ロット進捗と HACCP 重要管理点（CCP）を一元管理',c:'var(--o)',ic:'<path d="M3 21V9l6 4V9l6 4V5l6 4v12z"/><path d="M7 17h2M12 17h2M17 17h2"/>',sm:'Production'},
   attendance:{t:'勤怠管理',s:'打刻・出勤状況・残業時間（36協定）を拠点横断で把握',c:'var(--r)',ic:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',sm:'Attendance'},
   hearing:{t:'導入ヒアリング',s:'システム構築に必要なマスタ・データの確認と導入スケジュール',c:'var(--brown)',ic:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3h6v3H9zM9 11l2 2 4-4M9 17h6"/>',sm:'Hearing'},
@@ -645,7 +648,7 @@ let current='dashboard';
 // 表示するアカウント：管理者＝全画面、シオン経理＝シオンの数字、現場＝日報の入力（時給・人件費は表示しない）
 const ROLES={
   admin:{n:'管理者',a:'管',c:'var(--brown)',d:'全拠点・全画面',views:null,scope:null,cost:true},
-  acct:{n:'シオン経理',a:'経',c:'var(--y)',d:'シオン加工場の数字',views:['dashboard','simulator','worklog','delivery','attendance','labor'],scope:'shion',cost:true},
+  acct:{n:'シオン経理',a:'経',c:'var(--y)',d:'シオン加工場の数字',views:['dashboard','simulator','worklog','delivery','invoice','attendance','labor'],scope:'shion',cost:true},
   floor:{n:'現場',a:'現',c:'var(--lime)',d:'現場の共有パソコン',views:['station','worklog','delivery','attendance','production'],scope:'shion',cost:false}};
 if(DEMO)ROLES.demo={n:'デモ',a:'デ',c:'var(--o)',d:'サンプルデータ',views:Object.keys(VIEWS).filter(k=>k!=='master'),scope:null,cost:false};
 let role=DEMO?'demo':store.get('role','admin');if(!ROLES[role])role='admin';
@@ -676,7 +679,7 @@ function render(){
   const v=VIEWS[current];
   $('#title').textContent=v.t;$('#subtitle').textContent=v.s;
   $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===current));
-  $('#scope').style.visibility=RO().scope||current==='station'||current==='simulator'||current==='hearing'||current==='delivery'||current==='master'?'hidden':'visible';
+  $('#scope').style.visibility=RO().scope||current==='station'||current==='simulator'||current==='hearing'||current==='delivery'||current==='invoice'||current==='master'?'hidden':'visible';
   const el=$('#view');el.classList.remove('enter');
   const planned=scope==='newf'&&['production','attendance','labor','worklog'].includes(current);
   el.innerHTML=planned?planOnly(current):current==='dashboard'&&scope==='newf'?planDash():R[current]();
@@ -959,12 +962,12 @@ function stnState(s){
 }
 const stnStaff=()=>STAFF.filter(s=>inScope(s.f)&&!FACT[s.f].planned);
 const stnRows=id=>{const t=isoDay(new Date());return WL.rows.filter(r=>r.staff===id&&r.date===t).sort((a,b)=>(a.start||'').localeCompare(b.start||''))};
-const STN_F=[['shipper','荷主'],['origin','産地'],['item','品名',1],['grade','等級'],['spec','規格'],['box','元箱'],['form','加工形態',1],['people','人数',1,'number'],['qty','加工数',1,'number'],['start','開始',1,'time'],['end','終了',1,'time']];
+const STN_F=[['shipper','荷主'],['origin','産地'],['item','品名',1],['grade','等級'],['spec','規格'],['box','元箱'],['form','加工形態',1],['people','人数',1,'number'],['qty','加工数',1,'number'],['start','開始',1,'time'],['end','終了',1,'time'],['note','備考']];
 function stnDraft(s){
   // 今日の自分の直前の日報から、荷主・産地・品名などを引き継ぐ（紙の「〃」と同じ）。開始は直前の終了か出勤時刻
   const rows=stnRows(s.id),last=rows[rows.length-1],n=new Date();
   const st=last&&last.end?last.end:s.inMin!=null&&!s.offToday?hhmm(s.inMin):pad(n.getHours())+':00';
-  return {shipper:last?.shipper||'',origin:last?.origin||'',item:last?.item||'',grade:'',spec:last?.spec||'',box:last?.box||'',form:last?.form||'',people:last?.people||1,qty:'',start:st,end:hm(n)};
+  return {shipper:last?.shipper||'',origin:last?.origin||'',item:last?.item||'',grade:'',spec:last?.spec||'',box:last?.box||'',form:last?.form||'',people:last?.people||1,qty:'',start:st,end:hm(n),note:''};
 }
 function stnAtt(s){
   const [k,c]=stnState(s);
@@ -1020,7 +1023,7 @@ AFTER.station=()=>{
     if(miss.length){toast(`${miss.join('・')}を入力してください`);const e=$(`[data-sf="${STN_F.find(([k,,r])=>r&&!String(d[k]??'').trim())[0]}"]`);if(e)e.focus();return}
     if(toMin(d.end)<=toMin(d.start)){toast('終了は開始より後の時刻にしてください');$('[data-sf=end]').focus();return}
     const r={id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:isoDay(new Date()),f:s.f,staff:s.id,
-      shipper:d.shipper.trim(),origin:d.origin.trim(),item:d.item.trim(),grade:d.grade.trim(),spec:d.spec.trim(),box:d.box.trim(),form:d.form.trim(),
+      shipper:d.shipper.trim(),origin:d.origin.trim(),item:d.item.trim(),grade:d.grade.trim(),spec:d.spec.trim(),box:d.box.trim(),form:d.form.trim(),note:(d.note||'').trim(),
       people:Math.max(1,+d.people||1),qty:+d.qty||0,start:d.start,end:d.end,wage:s.hourly||0,at:Date.now()};
     wlSave(r);toast(`作業日報を登録しました（${r.item} ${num(r.qty)}個）`);
     STN.draft[s.id]=stnDraft(s);render();
@@ -1155,12 +1158,13 @@ function wlRow(r,isNew){
     <td class="calc" data-c="mh">${f1(mhOf(r))}</td>
     <td class="calc" data-c="rate">${rateOf(r)?f1(rateOf(r)):'—'}</td>
     ${showCost()?`<td class="w-xs"><input type="number" min="0" step="10" data-k="wage" value="${wageOf(r)}" class="r" ${ro} aria-label="時給"></td><td class="calc" data-c="cost">${yen(costOf(r))}</td>`:`<td class="calc" data-c="pct">${pctChip(r)}</td>`}
+    ${txt('note','備考','w-note')}
     <td><button class="lnk" data-dn="${r.id}">納品書</button></td>
     <td>${ro?'':`<button class="del ${WL.del===r.id?'armed':''}" data-del="${r.id}" aria-label="この行を削除">${WL.del===r.id?'削除する':'×'}</button>`}</td></tr>`;
 }
 function pctChip(r){const p=stdPct(r);if(!p)return '<span class="muted">—</span>';return `<span class="chip" style="--c:${pctColor(p)}">${Math.round(p)}%</span>`}
-function wlTotals(rows){const q=wlQty(rows),mh=wlMH(rows);const C=showCost();return `<tr class="tot">${C?`<td colspan="8">合計（表示中 ${rows.length}件）</td><td class="calc">${q?yen1(wlUC(rows)):'—'}</td><td colspan="3"></td>`:`<td colspan="11">合計（表示中 ${rows.length}件）</td>`}<td class="calc">${num(q)}</td><td colspan="2"></td><td class="calc">${f1(rows.reduce((s,r)=>s+hrsOf(r),0))}</td><td class="calc">${f1(mh)}</td><td class="calc">${mh?f1(q/mh):'—'}</td>${C?`<td></td><td class="calc">${yen(wlCost(rows))}</td><td colspan="2"></td>`:'<td colspan="3"></td>'}</tr>`}
-function wlBody(rows,newId){return rows.length?rows.map(r=>wlRow(r,r.id===newId)).join('')+wlTotals(rows):`<tr><td colspan="${showCost()?22:20}"><div class="empty">${WL.state==='connecting'?'共有シートを読み込んでいます…':'条件に合う作業日報はありません。「行を追加」で最初の記録を入力できます。'}</div></td></tr>`}
+function wlTotals(rows){const q=wlQty(rows),mh=wlMH(rows);const C=showCost();return `<tr class="tot">${C?`<td colspan="8">合計（表示中 ${rows.length}件）</td><td class="calc">${q?yen1(wlUC(rows)):'—'}</td><td colspan="3"></td>`:`<td colspan="11">合計（表示中 ${rows.length}件）</td>`}<td class="calc">${num(q)}</td><td colspan="2"></td><td class="calc">${f1(rows.reduce((s,r)=>s+hrsOf(r),0))}</td><td class="calc">${f1(mh)}</td><td class="calc">${mh?f1(q/mh):'—'}</td>${C?`<td></td><td class="calc">${yen(wlCost(rows))}</td><td colspan="3"></td>`:'<td colspan="4"></td>'}</tr>`}
+function wlBody(rows,newId){return rows.length?rows.map(r=>wlRow(r,r.id===newId)).join('')+wlTotals(rows):`<tr><td colspan="${showCost()?23:21}"><div class="empty">${WL.state==='connecting'?'共有シートを読み込んでいます…':'条件に合う作業日報はありません。「行を追加」で最初の記録を入力できます。'}</div></td></tr>`}
 const wlShipOpts=()=>[...new Set(WL.rows.filter(r=>inScope(r.f)).map(r=>r.shipper).filter(Boolean))].sort();
 
 R.worklog=()=>{
@@ -1184,7 +1188,7 @@ R.worklog=()=>{
       <button class="btn c" style="--c:var(--g)" id="wl-add" ${WL.canWrite&&WL.state!=='readonly'?'':'hidden'}>＋ 行を追加</button>
     </div>
     <div id="wl-dls">${wlLists()}</div>
-    <div class="tbl-wrap sheet ${showCost()?'cost':''}"><table><thead><tr><th>日付</th><th>拠点</th><th>氏名</th><th>荷主</th><th>産地</th><th>品名</th><th>等級</th><th>規格</th>${showCost()?'<th class="uc">単価(円/個)</th>':''}<th>元箱</th><th>人数</th><th>加工形態</th><th>加工数</th><th>開始</th><th>終了</th><th>作業h</th><th>人時</th><th>個/人時</th>${showCost()?'<th>時給(円)</th><th>人件費</th>':'<th>標準比</th>'}<th>納品書</th><th></th></tr></thead><tbody id="wl-body">${wlBody(rows)}</tbody></table></div>
+    <div class="tbl-wrap sheet ${showCost()?'cost':''}"><table><thead><tr><th>日付</th><th>拠点</th><th>氏名</th><th>荷主</th><th>産地</th><th>品名</th><th>等級</th><th>規格</th>${showCost()?'<th class="uc">単価(円/個)</th>':''}<th>元箱</th><th>人数</th><th>加工形態</th><th>加工数</th><th>開始</th><th>終了</th><th>作業h</th><th>人時</th><th>個/人時</th>${showCost()?'<th>時給(円)</th><th>人件費</th>':'<th>標準比</th>'}<th>備考</th><th>納品書</th><th></th></tr></thead><tbody id="wl-body">${wlBody(rows)}</tbody></table></div>
     <div class="muted" style="font-size:12px;margin-top:10px">紙の作業日報と同じ項目です。セルを書き換えると自動で保存され、社長ダッシュボードにも即時反映されます。${showCost()?'単価は「人数 × 作業時間 × 時給 ÷ 加工数」で自動計算します（例：6人 × 1時間 × 1,000円 ÷ 600個 ＝ 10円/個）。時給は氏名を選ぶとマスタの値が入り、班の平均時給などに書き換えることもできます。':'作業h・人時（人数×作業時間）・個/人時・標準比は自動計算です。'}「納品書」でその行の内容から納品書を作成できます。</div>
   </section>`;
 };
@@ -1220,9 +1224,9 @@ async function wlDelete(id){
 function wlTSV(rows,sep){
   const q=v=>{v=String(v??'');return sep===','&&/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v.replace(/\t/g,' ')};
   const C=showCost();
-  const head=['日付','拠点','氏名','荷主','産地','品名','等級','規格',...(C?['単価(円/個)']:[]),'元箱','人数','加工形態','加工数','開始','終了','作業h','人時','個/人時',...(C?['時給','人件費']:['標準比%'])];
+  const head=['日付','拠点','氏名','荷主','産地','品名','等級','規格',...(C?['単価(円/個)']:[]),'元箱','人数','加工形態','加工数','開始','終了','作業h','人時','個/人時',...(C?['時給','人件費']:['標準比%']),'備考'];
   const n1=n=>Math.round(n*10)/10;
-  return [head,...rows.map(r=>[r.date,FACT[r.f]?.name,staffById(r.staff)?.name,r.shipper,r.origin,r.item,r.grade,r.spec,...(C?[ucOf(r)?n1(ucOf(r)):'']:[]),r.box,r.people||1,r.form,r.qty||0,r.start,r.end,n1(hrsOf(r)),n1(mhOf(r)),rateOf(r)?n1(rateOf(r)):'',...(C?[wageOf(r),Math.round(costOf(r))]:[Math.round(stdPct(r))||''])])].map(a=>a.map(q).join(sep)).join('\n');
+  return [head,...rows.map(r=>[r.date,FACT[r.f]?.name,staffById(r.staff)?.name,r.shipper,r.origin,r.item,r.grade,r.spec,...(C?[ucOf(r)?n1(ucOf(r)):'']:[]),r.box,r.people||1,r.form,r.qty||0,r.start,r.end,n1(hrsOf(r)),n1(mhOf(r)),rateOf(r)?n1(rateOf(r)):'',...(C?[wageOf(r),Math.round(costOf(r))]:[Math.round(stdPct(r))||'']),r.note])].map(a=>a.map(q).join(sep)).join('\n');
 }
 function bindWLDynamic(){
   $$('#wl-body [data-k]').forEach(el=>el.addEventListener('change',()=>{
@@ -1274,7 +1278,7 @@ async function initWorklog(){
   if(DEMO&&!store.get('worklog',null)){ // デモ用のサンプル日報（日付は今日から何日前か）
     const t=new Date();store.set('worklog',[[4,"S008","仁田","北海道","メロン","2L","5玉","3k",3,"3P",250,"09:00","09:40"],[3,"S003","広印","北海道","トマト","","","9k",3,"150g/袋",210,"09:00","09:45"],[3,"S007","土井","青森","白菜","","","15k",2,"1/4 袋詰め",96,"13:00","14:00"],[2,"S001","T.B","福島","桃","秀","15玉","",2,"ネット詰め",120,"09:00","09:30"],[2,"S006","仁田","北海道","玉ねぎ","L","","20k",3,"3P",300,"10:00","11:00"],[1,"S002","仁田","北海道","メロン","L","4玉","3k",3,"3P",380,"09:00","09:40"],[1,"S004","土井","広島","春菊","5k","","2c/s",2,"180g/袋",160,"09:00","09:50"],[1,"S005","広印","熊本","ブロッコリー","M","","9k",4,"150g/袋",420,"13:00","14:00"],[0,"S001","仁田","北海道","メロン","L","4玉","3k",3,"3P",334,"09:00","09:25"],[0,"S001","広印","北海道","トマト","","","9k",3,"150g/袋",180,"09:25","10:00"],[0,"S001","広印","北海道","トマト","","","6k",3,"150g/袋",118,"10:00","10:30"],[0,"S002","土井","青森","春菊","4k","","3c/s",2,"180g/袋",116,"10:00","10:40"],[0,"S003","T.B","福島","桃","秀","15玉","",2,"ネット詰め",94,"10:00","10:10"],[0,"S003","広印","北海道","キャベツ","","","15k",3,"150g/袋",342,"13:00","14:20"]].map((x,i)=>{const d=new Date(t);d.setDate(t.getDate()-x[0]);
       return {id:'demo'+i,date:isoDay(d),f:'shion',staff:x[1],shipper:x[2],origin:x[3],item:x[4],grade:x[5],spec:x[6],box:x[7],people:x[8],form:x[9],qty:x[10],start:x[11],end:x[12],note:'サンプル',at:i}}))}
-  const local=()=>{WL.state='local';WL.db=null;WL.rows=store.get('worklog',[]).map(normWL);refreshWL();initDelivery(null);dlLater()};
+  const local=()=>{WL.state='local';WL.db=null;WL.rows=store.get('worklog',[]).map(normWL);refreshWL();initDelivery(null);initInvoice(null);dlLater()};
   // 共有DBが使えない時（デモ版など）も、claude.ai 上ならファイル保存の仕組みを使う（GitHub Pages ではブラウザの通常ダウンロード）
   async function dlLater(){let k=window.claude;for(let i=0;i<10&&!(k&&k.use);i++){await new Promise(r=>setTimeout(r,200));k=window.claude}
     if(!k||!k.use)return;try{WL.dl=await k.use('downloads');const b=$('#wl-csv');if(b)b.hidden=!WL.dl;const h=$('#dn-html');if(h)h.hidden=!WL.dl}catch(e){}}
@@ -1285,7 +1289,7 @@ async function initWorklog(){
   WL.db=db;
   try{const u=await c.use('user');if(u){WL.uid=await u.id();const cw=await u.can('data.write');if(cw===false)WL.canWrite=false}}catch(e){}
   try{WL.dl=await c.use('downloads');const b=$('#wl-csv');if(b)b.hidden=!WL.dl}catch(e){}
-  initDelivery(db);initMaster(db);
+  initDelivery(db);initMaster(db);initInvoice(db);
   db.collection('worklog').orderBy('date','desc').limit(1000).onSnapshot(s=>{
     WL.rows=s.docs.map(d=>normWL({id:d.id,...d.data()}));
     if(!s.metadata.fromCache){clearTimeout(timer);if(WL.state!=='readonly')WL.state=WL.canWrite?'live':'readonly'}
@@ -1405,7 +1409,15 @@ const DN_CSS=`.dn-p{background:#fff;color:#111;font-family:"Noto Sans JP","Hirag
 .dn-sheet{display:flex;width:297mm;height:210mm;background:#fff;box-sizing:border-box}
 .dn-half{width:148.5mm;height:210mm;box-sizing:border-box;padding:9mm 8mm;overflow:hidden}.dn-half+.dn-half{border-left:.3mm dashed #999}
 .dn-sheet .dn-p{padding:0}.dn-sheet .dn-t th,.dn-sheet .dn-t td{height:var(--rh);padding:0 3mm}.dn-sheet .dn-t .dn-big{height:calc(var(--rh) * 1.3)}
-@media print{@page{size:A4 landscape;margin:0}html,body{margin:0}body>*:not(#dn-print){display:none!important}#dn-print{display:block!important}.dn-sheet{break-inside:avoid;page-break-inside:avoid}}`;
+.inv-sheet{page:inv;background:#fff;color:#111;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif}
+.inv-p{padding:0}.inv-hd{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1.5px solid #111;padding-bottom:4px}
+.inv-title{font-size:26px;font-weight:700;letter-spacing:.5em}.inv-no{font-size:12px}
+.inv-mid{display:flex;justify-content:space-between;gap:16px;margin:16px 0 14px}.inv-to{font-size:13px;border-bottom:1.5px solid #111;padding:0 4px 2px;min-width:230px;display:flex;gap:14px;align-items:baseline}.inv-to span{flex:1;font-size:20px;font-weight:600}
+.inv-lead{font-size:12px;margin:8px 0 12px}.inv-amt{display:flex;align-items:baseline;gap:12px;border:2px solid #111;padding:8px 14px}.inv-amt span{font-size:13px}.inv-amt b{font-size:24px}.inv-amt small{font-size:11px}
+.inv-per{font-size:12px;margin-top:8px}.inv-from{font-size:12px;line-height:1.8;text-align:right}.inv-from b{font-size:15px}
+.inv-pt{width:100%;border-collapse:collapse;border:1.5px solid #111;font-size:12px}.inv-pt th,.inv-pt td{border:1px solid #111;padding:5px 7px;text-align:center}.inv-pt th{background:#f1f1f1;font-weight:600}
+.inv-pt td.l{text-align:left}.inv-pt .r{text-align:right}.inv-pt tfoot td{font-weight:600}.inv-pt tfoot tr.g td{border-top:3px double #111;font-size:14px}
+@media print{@page inv{size:A4 portrait;margin:14mm 14mm 16mm}@page{size:A4 landscape;margin:0}html,body{margin:0;background:#fff!important}body>*:not(#dn-print){display:none!important}#dn-print{display:block!important}.dn-sheet{break-inside:avoid;page-break-inside:avoid}}`;
 // A4横1枚：左が納品書、右が控え（真ん中で切ると A5 縦が2枚）
 const dnSheet=d=>`<div class="dn-sheet"><div class="dn-half">${dnPaper(d)}</div><div class="dn-half">${dnPaper(d,1)}</div></div>`;
 function dnFormHTML(d){
@@ -1557,7 +1569,99 @@ function initDelivery(db){
   db.collection('delivery').orderBy('date','desc').limit(300).onSnapshot(s=>{
     DN.list=s.docs.map(d=>({id:d.id,...d.data()}));DN.state='live';
     if(current==='delivery'&&!$('#dn-form')?.contains(document.activeElement)){$('#dn-list').innerHTML=dnListHTML();bindDN()}
+    if(current==='invoice'&&!$('#inv-body')?.contains(document.activeElement))render();
   },()=>{DN.state='stale'});
+}
+
+/* ---------- 請求書（納品書の記録を締め日ごとに日付順でまとめる） ---------- */
+// 締め日：10日締めなら「前月11日〜当月10日」。単価は「商品名・規格」ごとに覚えておく（共有DBの invoice/main）
+const INV={to:'',month:'',close:10,tax:10,prices:{},db:null,state:'connecting',t:null};
+const INV_CLOSE=[[10,'10日締め'],[15,'15日締め'],[20,'20日締め'],[25,'25日締め'],[31,'月末締め']];
+function invMonthDefault(){const t=new Date();let y=t.getFullYear(),m=t.getMonth()+1;const c=INV.close>=31?32:INV.close;if(t.getDate()>c){m++;if(m>12){m=1;y++}}return `${y}-${pad(m)}`}
+function invRange(){
+  const [y,m]=(INV.month||invMonthDefault()).split('-').map(Number);const last=(yy,mm)=>new Date(yy,mm,0).getDate();
+  if(INV.close>=31)return [`${y}-${pad(m)}-01`,`${y}-${pad(m)}-${pad(last(y,m))}`];
+  const py=m===1?y-1:y,pm=m===1?12:m-1;const c=Math.min(INV.close,last(y,m));
+  return [`${py}-${pad(pm)}-${pad(Math.min(INV.close,last(py,pm))+1)}`,`${y}-${pad(m)}-${pad(c)}`];
+}
+const invKey=d=>`${(d.item||'').trim()}｜${(d.spec||'').trim()}`;
+function invTos(){return [...new Set(DN.list.map(d=>(d.to||'').trim()).filter(Boolean))].sort()}
+function invRows(){
+  const [a,b]=invRange();const to=INV.to||invTos()[0]||'';
+  return DN.list.filter(d=>(d.to||'').trim()===to&&d.date>=a&&d.date<=b).slice().sort((x,y)=>x.date.localeCompare(y.date)||(x.at||0)-(y.at||0))
+    .map(d=>{const q=+String(d.total||'').replace(/[^\d.]/g,'')||0,pr=+INV.prices[invKey(d)]||0;return {d,q,pr,amt:Math.round(q*pr)}});
+}
+function invSum(rows){const sub=rows.reduce((s,r)=>s+r.amt,0),tax=Math.floor(sub*INV.tax/100);return {sub,tax,total:sub+tax}}
+const jpDate=iso=>{if(!iso)return '';const [y,m,d]=iso.split('-').map(Number);return `${y}年${m}月${d}日`};
+R.invoice=()=>{
+  const tos=invTos();if(!INV.to||!tos.includes(INV.to))INV.to=tos[0]||'';if(!INV.month)INV.month=invMonthDefault();
+  const rows=invRows(),sm=invSum(rows),[a,b]=invRange();
+  return `<section class="card">
+    <div class="ch"><h2>請求書</h2><span class="muted" style="font-size:12px">保存した納品書を、締め日ごとに日付順でまとめます</span></div>
+    <div class="toolbar">
+      <div class="fld"><div class="in"><select id="inv-to" aria-label="請求先">${tos.length?opt(tos.map(t=>[t,t+' 様']),INV.to):'<option value="">納品書がまだありません</option>'}</select></div></div>
+      <div class="fld"><div class="in"><input type="month" id="inv-month" value="${INV.month}" aria-label="請求月"></div></div>
+      <div class="fld"><div class="in"><select id="inv-close" aria-label="締め日">${opt(INV_CLOSE,INV.close)}</select></div></div>
+      <div class="fld"><div class="in"><select id="inv-tax" aria-label="消費税">${opt([[10,'消費税 10%'],[8,'消費税 8%（軽減）'],[0,'消費税なし']],INV.tax)}</select></div></div>
+      <div class="grow"></div>
+      <button class="btn ghost" id="inv-copy">表をコピー</button>
+      <button class="btn c" style="--c:var(--g)" id="inv-print" ${rows.length?'':'disabled'}>印刷する</button>
+    </div>
+    <div class="inv-period"><span class="muted">請求期間</span><b>${jpDate(a)} 〜 ${jpDate(b)}</b><span class="muted">${rows.length}件</span><span class="grow"></span><span class="muted">ご請求金額（税込）</span><b class="inv-big" id="inv-total">${yen(sm.total)}</b></div>
+    <div class="tbl-wrap"><table class="inv-t"><thead><tr><th>納品日</th><th>産地</th><th>商品名</th><th>等級</th><th>規格</th><th class="r">数量</th><th class="r">単価（円）</th><th class="r">金額</th></tr></thead>
+    <tbody id="inv-body">${invBody(rows,sm)}</tbody></table></div>
+    <div class="muted" style="font-size:12px;margin-top:10px">単価は「商品名・規格」ごとに一度入れると覚えておき、次の月からも自動で入ります（全員で共有）。数量は納品書の合計数量です。納品書を直すと、この画面にもすぐ反映されます。</div>
+  </section>`;
+};
+function invBody(rows,sm){
+  if(!rows.length)return `<tr><td colspan="8"><div class="empty">この期間に、この請求先の納品書はありません。期間や締め日を確かめてください。</div></td></tr>`;
+  const ro=!WL.canWrite?'disabled':'';
+  return rows.map(({d,q,pr,amt})=>`<tr><td class="num">${ea(d.date)}</td><td>${ea(d.origin)}</td><td>${ea(d.item)}</td><td>${ea((d.grades||[]).map(g=>g.grade).filter(Boolean).join(' / '))}</td><td>${ea(d.spec)}</td><td class="num r">${num(q)}</td>
+    <td class="r inv-pr"><input type="number" min="0" step="0.1" data-ik="${ea(invKey(d))}" value="${pr||''}" placeholder="単価" ${ro} aria-label="単価"></td><td class="num r">${pr?yen(amt):'—'}</td></tr>`).join('')
+   +`<tr class="tot"><td colspan="5">小計</td><td class="num r">${num(rows.reduce((s,r)=>s+r.q,0))}</td><td></td><td class="num r">${yen(sm.sub)}</td></tr>
+     <tr class="tot"><td colspan="7">消費税（${INV.tax}%）</td><td class="num r">${yen(sm.tax)}</td></tr>
+     <tr class="tot"><td colspan="7"><b>合計</b></td><td class="num r"><b>${yen(sm.total)}</b></td></tr>`;
+}
+function invRefresh(){if(current!=='invoice')return;const rows=invRows(),sm=invSum(rows);$('#inv-body').innerHTML=invBody(rows,sm);$('#inv-total').textContent=yen(sm.total);bindInvRows()}
+function bindInvRows(){
+  $$('#inv-body [data-ik]').forEach(el=>el.onchange=()=>{const k=el.dataset.ik,v=+el.value||0;if(v)INV.prices[k]=v;else delete INV.prices[k];invSaveSettings();invRefresh()});
+}
+function invSaveSettings(){
+  const body={prices:INV.prices,close:INV.close,tax:INV.tax};
+  if(!INV.db){store.set('invoice',body);return}
+  INV.db.doc('invoice/main').set(body).catch(()=>toast('単価を保存できませんでした。通信状況を確認してください'));
+}
+function invPaper(rows,sm){
+  const [a,b]=invRange();
+  return `<div class="inv-p">
+    <div class="inv-hd"><div class="inv-title">請 求 書</div><div class="inv-no">発行日 ${jpDate(b)}</div></div>
+    <div class="inv-mid"><div><div class="inv-to"><span>${ea(INV.to)}</span>様</div><div class="inv-lead">下記の通りご請求申し上げます。</div>
+      <div class="inv-amt"><span>ご請求金額</span><b>${yen(sm.total)}</b><small>（税込）</small></div><div class="inv-per">請求期間　${jpDate(a)} 〜 ${jpDate(b)}</div></div>
+      <div class="inv-from">${ea(ISSUER.addr)}<br><b>${ea(ISSUER.name)}</b><br>TEL ${ea(ISSUER.tel)}<br>FAX ${ea(ISSUER.fax)}</div></div>
+    <table class="inv-pt"><thead><tr><th style="width:15%">納品日</th><th>品名</th><th style="width:14%">規格</th><th style="width:11%">数量</th><th style="width:12%">単価</th><th style="width:16%">金額</th></tr></thead><tbody>
+    ${rows.map(({d,q,pr,amt})=>`<tr><td>${ea(d.date.slice(5).replace('-','/'))}</td><td class="l">${ea([d.origin,d.item,(d.grades||[]).map(g=>g.grade).filter(Boolean).join('/')].filter(Boolean).join(' '))}</td><td>${ea(d.spec)}</td><td class="r">${num(q)}</td><td class="r">${pr?pr.toLocaleString('ja-JP',{maximumFractionDigits:2}):''}</td><td class="r">${pr?num(amt):''}</td></tr>`).join('')}
+    </tbody><tfoot><tr><td colspan="5" class="r">小計</td><td class="r">${num(sm.sub)}</td></tr><tr><td colspan="5" class="r">消費税（${INV.tax}%）</td><td class="r">${num(sm.tax)}</td></tr><tr class="g"><td colspan="5" class="r">合計</td><td class="r">${num(sm.total)}</td></tr></tfoot></table>
+  </div>`;
+}
+AFTER.invoice=()=>{
+  $('#inv-to').onchange=e=>{INV.to=e.target.value;render()};
+  $('#inv-month').onchange=e=>{INV.month=e.target.value||invMonthDefault();render()};
+  $('#inv-close').onchange=e=>{INV.close=+e.target.value;invSaveSettings();render()};
+  $('#inv-tax').onchange=e=>{INV.tax=+e.target.value;invSaveSettings();render()};
+  $('#inv-copy').onclick=()=>{const rows=invRows(),sm=invSum(rows);const t=[['納品日','産地','商品名','等級','規格','数量','単価','金額'],...rows.map(({d,q,pr,amt})=>[d.date,d.origin,d.item,(d.grades||[]).map(g=>g.grade).filter(Boolean).join('/'),d.spec,q,pr||'',pr?amt:'']),['','','','','小計','','',sm.sub],['','','','','消費税','','',sm.tax],['','','','','合計','','',sm.total]].map(a=>a.map(v=>String(v??'').replace(/\t/g,' ')).join('\t')).join('\n');
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('表をコピーしました')).catch(()=>toast('コピーできませんでした'))};
+  $('#inv-print').onclick=()=>{const rows=invRows();if(!rows.length)return;if(rows.some(r=>!r.pr)&&!confirm('単価が入っていない行があります。このまま印刷しますか？'))return;
+    let p=$('#dn-print');if(!p){p=document.createElement('div');p.id='dn-print';document.body.appendChild(p)}
+    p.innerHTML=`<div class="inv-sheet">${invPaper(rows,invSum(rows))}</div>`;try{window.print()}catch(e){toast('この画面からは印刷できません')}};
+  bindInvRows();
+};
+async function initInvoice(db){
+  const local=()=>{INV.db=null;INV.state='local';Object.assign(INV,store.get('invoice',{}));if(current==='invoice')render()};
+  if(!db){local();return}
+  INV.db=db;
+  db.doc('invoice/main').onSnapshot(s=>{INV.state='live';if(s.metadata.hasPendingWrites)return;const d=s.exists?s.data():{};
+    INV.prices={...(d.prices||{})};if(d.close)INV.close=d.close;if(d.tax!=null)INV.tax=d.tax;
+    if(current==='invoice'&&!$('#inv-body')?.contains(document.activeElement))render()},()=>{INV.state='stale'});
 }
 
 /* ---------- 新工場（計画中）の表示 ---------- */
