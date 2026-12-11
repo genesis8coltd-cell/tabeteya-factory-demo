@@ -280,6 +280,9 @@ details.master[open] summary::after{transform:rotate(45deg)}
 .dn-f input{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;width:100%;min-width:0;outline:none}
 .dn-f input:focus{border-color:var(--o)}
 .dn-pair{display:flex;gap:8px;align-items:center;margin-bottom:6px}.dn-pair:last-child{margin-bottom:0}
+.dn-f select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;width:100%;min-width:0}
+.dn-wl-h{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;border-top:1px solid var(--line);padding-top:12px;margin-top:4px;font-size:14px}.dn-wl-h .muted{font-size:12px}
+.dn-time input[type=number]{max-width:84px}
 .dn-sub{min-width:40px;text-align:right}
 .dn-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .dn-prev{position:sticky;top:16px}.dn-prev-h{font-size:12px;margin:0 0 8px}
@@ -433,6 +436,7 @@ details.master[open] summary::after{transform:rotate(45deg)}
 .stn-form .fld.req label::after{content:' 必須';color:var(--r);font-size:11px}
 .stn-acts{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
 .stn-acts .btn{min-height:44px}
+.stn-more{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.stn-more>summary{cursor:pointer;font-size:13px;color:var(--muted);margin-bottom:12px}
 .stn-today td,.stn-today th{font-size:14px}.stn-today td.r{text-align:right;font-family:var(--f-num)}
 .stn-empty{flex:1;display:grid;place-items:center;padding:40px 24px;text-align:center;color:var(--muted);font-size:14px;line-height:1.9}
 .stn-empty b{display:block;font-size:20px;color:var(--ink);margin-bottom:6px}
@@ -634,7 +638,7 @@ const VIEWS={
   station:{t:'現場スタッフ',s:'現場の共有パソコン用。名前を選んで、出勤・退勤、作業日報、納品書をこの画面で入力',c:'var(--g)',ic:'<circle cx="9" cy="7" r="3.5"/><path d="M2.5 20v-1.5A4.5 4.5 0 0 1 7 14h4"/><rect x="13" y="11" width="8.5" height="10" rx="1.5"/><path d="M15.5 14.5h3.5M15.5 17.5h3.5"/>',sm:'Floor'},
   simulator:{t:'加工手数料シミュレーター',s:'ケース数 → 袋数 → 手数料を2工場で同時試算',c:'var(--y)',ic:'<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/>',sm:'Fee Calc'},
   worklog:{t:'作業日報',s:'荷主・品名・加工形態ごとに、誰が何人で何時間かけていくつ加工したかを記録',c:'var(--lime)',ic:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',sm:'Daily Report'},
-  delivery:{t:'納品書',s:'作業日報から納品書を作成し、紙と同じ形式で印刷・保存',c:'var(--sky)',ic:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h8"/>',sm:'Delivery'},
+  delivery:{t:'納品書',s:'納品書を紙と同じ形式で印刷・保存。人数と時間を入れると作業日報も自動で作成',c:'var(--sky)',ic:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h8"/>',sm:'Delivery'},
   invoice:{t:'請求書',s:'保存した納品書を締め日ごとに日付順でまとめ、請求書を印刷',c:'var(--sky)',ic:'<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M12 13.5v4M10 15.5h4"/>',sm:'Invoice'},
   production:{t:'生産・品質管理',s:'ロット進捗と HACCP 重要管理点（CCP）を一元管理',c:'var(--o)',ic:'<path d="M3 21V9l6 4V9l6 4V5l6 4v12z"/><path d="M7 17h2M12 17h2M17 17h2"/>',sm:'Production'},
   attendance:{t:'勤怠管理',s:'打刻・出勤状況・残業時間（36協定）を拠点横断で把握',c:'var(--r)',ic:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',sm:'Attendance'},
@@ -977,9 +981,9 @@ function stnAtt(s){
 }
 function stnToday(s){
   const rows=stnRows(s.id);
-  if(!rows.length)return `<div class="muted" style="font-size:13px">今日の作業日報はまだありません。上の欄に入力して「作業日報を登録する」を押してください。</div>`;
+  if(!rows.length)return `<div class="muted" style="font-size:13px">今日の作業日報はまだありません。上の「納品書を入力する」から入力してください。</div>`;
   return `<div class="tbl-wrap"><table class="stn-today"><thead><tr><th>時間</th><th>荷主</th><th>品名</th><th>加工形態</th><th class="r">人数</th><th class="r">加工数</th><th></th></tr></thead><tbody>
-    ${rows.map(r=>`<tr><td class="num">${ea(r.start)}〜${ea(r.end)}</td><td>${ea(r.shipper)}</td><td><b>${ea(r.item)}</b>${r.grade?` <span class="muted">${ea(r.grade)}</span>`:''}</td><td>${ea(r.form)}</td><td class="r">${ea(r.people||1)}</td><td class="r">${num(+r.qty||0)}</td><td class="r"><button class="btn ghost" data-sdn="${r.id}">納品書を作る</button></td></tr>`).join('')}
+    ${rows.map(r=>`<tr><td class="num">${ea(r.start)}〜${ea(r.end)}</td><td>${ea(r.shipper)}</td><td><b>${ea(r.item)}</b>${r.grade?` <span class="muted">${ea(r.grade)}</span>`:''}</td><td>${ea(r.form)}</td><td class="r">${ea(r.people||1)}</td><td class="r">${num(+r.qty||0)}</td><td class="r"><button class="btn ghost" data-sdn="${r.id}">${dnOfRow(r)?'納品書を開く':'納品書を作る'}</button></td></tr>`).join('')}
     <tr class="tot"><td colspan="5">合計 ${rows.length}件</td><td class="r">${num(wlQty(rows))}</td><td></td></tr></tbody></table></div>`;
 }
 R.station=()=>{
@@ -991,24 +995,34 @@ R.station=()=>{
     <div class="muted" style="font-size:14px">${now.getMonth()+1}月${now.getDate()}日（${wd}）</div><div class="stn-big" id="stn-clock">${hm(now)}</div>
     <b style="margin-top:18px">左の一覧から、自分の名前を押してください</b>
     出勤・退勤の打刻、作業日報、納品書をこの画面で入力できます。
-    <div class="stn-flow"><span>1 出勤する</span><span>2 作業日報を登録</span><span>3 納品書を作る</span><span>4 退勤する</span></div>
+    <div class="stn-flow"><span>1 出勤する</span><span>2 納品書を入力</span><span>3 今日の記録を確認</span><span>4 退勤する</span></div>
     <div style="margin-top:14px;font-size:12px">共有のパソコンです。終わったら「終了する」を押してください。${STN_IDLE}秒操作がないと、この画面に戻ります。</div></div></div></div></section>`;
   const [k]=stnState(s),on=k==='出勤中'||k==='休憩中',d=STN.draft[s.id]||(STN.draft[s.id]=stnDraft(s));
   const ro=!WL.canWrite||WL.state==='readonly';const rows=stnRows(s.id);
   return `<section class="stn">${left}<div class="stn-main">
     <div class="stn-hd">${avatar(s)}<div><h2>${ea(s.name)}さん</h2><div class="sub">${ea(s.pos)}・${FACT[s.f].name}・${now.getMonth()+1}月${now.getDate()}日（${wd}）</div></div><button class="btn ghost" id="stn-end">終了する</button></div>
     <div class="stn-sec ${k!=='出勤前'?'done':''}"><h3><span class="stn-no">1</span>出勤・休憩・退勤</h3><div id="stn-att">${stnAtt(s)}</div></div>
-    <div class="stn-sec ${rows.length?'done':''}"><h3><span class="stn-no">2</span>作業日報を登録<span class="muted" style="font-weight:400;font-size:12px">1つの作業が終わるたびに登録してください</span></h3>
+    <div class="stn-sec ${rows.length?'done':''}"><h3><span class="stn-no">2</span>納品書を入力<span class="muted" style="font-weight:400;font-size:12px">人数と時間も入れると、作業日報が自動でできます</span></h3>
+      <div class="stn-acts" style="margin-top:0"><button class="btn c" style="--c:var(--g)" id="stn-dn" ${ro?'disabled':''}>納品書を入力する</button><span class="muted" style="font-size:12px">荷主・産地・品名・人数・開始時刻は、直前の作業から引き継ぎます。</span></div>
+      <details class="stn-more"${STN.more?' open':''}><summary>納品書を作らない作業だけを登録する</summary>
       ${wlLists()}
       <div class="stn-form">${STN_F.map(([key,l,req,type])=>`<div class="fld ${req?'req':''}"><label for="sf-${key}">${l}</label><input id="sf-${key}" data-sf="${key}" type="${type||'text'}" ${type==='number'?'min="0" inputmode="numeric"':''} ${type?'':`list="wl-dl-${key}"`} value="${ea(d[key])}" ${ro?'disabled':''}></div>`).join('')}</div>
-      <div class="stn-acts"><button class="btn c" style="--c:var(--g)" id="stn-add" ${ro?'disabled':''}>作業日報を登録する</button><span class="muted" style="font-size:12px">${ro?'閲覧のみのため登録できません。':on?'荷主・産地・品名などは直前の日報から引き継いでいます。':'出勤の打刻がまだでも登録できます。'}</span></div></div>
-    <div class="stn-sec"><h3><span class="stn-no">3</span>今日の作業日報と納品書<span class="muted" style="font-weight:400;font-size:12px">「納品書を作る」で日報の内容が入った納品書を開きます</span></h3><div id="stn-today">${stnToday(s)}</div></div>
+      <div class="stn-acts"><button class="btn c" style="--c:var(--g)" id="stn-add" ${ro?'disabled':''}>作業日報を登録する</button><span class="muted" style="font-size:12px">${ro?'閲覧のみのため登録できません。':on?'荷主・産地・品名などは直前の日報から引き継いでいます。':'出勤の打刻がまだでも登録できます。'}</span></div></details></div>
+    <div class="stn-sec"><h3><span class="stn-no">3</span>今日の作業日報と納品書<span class="muted" style="font-weight:400;font-size:12px">納品書から作った日報は「納品書を開く」で直せます</span></h3><div id="stn-today">${stnToday(s)}</div></div>
     <div class="stn-sec"><h3><span class="stn-no">4</span>帰るとき</h3><div class="muted" style="font-size:13px">上の「1 出勤・休憩・退勤」で「退勤する」を押し、最後に「終了する」を押してください。</div></div>
   </div></section>`;
 };
 function stnIdle(){clearTimeout(STN.idle);if(!STN.who)return;STN.idle=setTimeout(()=>{if(current==='station'&&STN.who){STN.who='';render()}},STN_IDLE*1000)}
 function stnRefresh(){if(current!=='station'||!STN.who)return;const s=staffById(STN.who);const t=$('#stn-today');if(t&&s){t.innerHTML=stnToday(s);bindStnToday()}}
-function bindStnToday(){$$('#stn-today [data-sdn]').forEach(b=>b.onclick=()=>{const r=WL.rows.find(x=>x.id===b.dataset.sdn);if(r){clearTimeout(STN.idle);DN.back=1;dnFromRow(r)}})}
+const dnOfRow=r=>DN.list.find(x=>x.wl===r.id||x.src===r.id);
+function bindStnToday(){$$('#stn-today [data-sdn]').forEach(b=>b.onclick=()=>{const r=WL.rows.find(x=>x.id===b.dataset.sdn);if(!r)return;clearTimeout(STN.idle);DN.back=1;
+  const d=dnOfRow(r);if(d){DN.cur={...dnBlank(),...JSON.parse(JSON.stringify(d))};if(!DN.cur.wl&&DN.cur.src===r.id)Object.assign(DN.cur,{wl:r.id,staff:r.staff,shipper:r.shipper||'',people:String(r.people||''),start:r.start,end:r.end});location.hash='#delivery'}else dnFromRow(r)})}
+// 現場：今日の直前の作業を引き継いで、新しい納品書を開く
+function stnNewDN(s){
+  const d=stnDraft(s);clearTimeout(STN.idle);DN.back=1;
+  DN.cur={...dnBlank(),origin:dnOrigin(d.origin),item:d.item,spec:d.form,shipper:d.shipper,staff:s.id,people:String(d.people||1),start:d.start,end:d.end};
+  location.hash='#delivery';
+}
 AFTER.station=()=>{
   const v=$('#view');v.onpointerdown=v.oninput=v.onkeydown=stnIdle;stnIdle();
   const ck=$('#stn-clock');if(ck){clearInterval(STN.ck);STN.ck=setInterval(()=>{const e=$('#stn-clock');if(!e){clearInterval(STN.ck);return}e.textContent=hm(new Date())},10000)}
@@ -1029,6 +1043,8 @@ AFTER.station=()=>{
     STN.draft[s.id]=stnDraft(s);render();
   };
   bindStnToday();
+  const nd=$('#stn-dn');if(nd)nd.onclick=()=>{const s=staffById(STN.who);if(s)stnNewDN(s)};
+  const mo=$('.stn-more');if(mo)mo.ontoggle=()=>STN.more=mo.open;
 };
 
 /* ---------- labor ---------- */
@@ -1360,19 +1376,22 @@ function initMaster(db){
 // 発行元（紙の納品書の印字どおり）
 const ISSUER={addr:'広島市西区草津港1丁目48-22',name:'株式会社 SION',tel:'082-276-2918',fax:'082-299-0232'};
 const DN={list:[],db:null,cur:null,del:null,state:'connecting'};
-const dnBlank=()=>({id:'',date:isoDay(new Date()),to:'TABETEYA',origin:'',item:'',grades:[{grade:'',box:''}],spec:'',lines:[{per:'',cnt:''}],total:'',waste:'',defect:'',src:''});
+const dnBlank=()=>({id:'',date:isoDay(new Date()),to:'TABETEYA',origin:'',item:'',grades:[{grade:'',box:''}],spec:'',lines:[{per:'',cnt:''}],total:'',waste:'',defect:'',note:'',src:'',
+  // 作業の記録（入れると作業日報の行が自動でできる。印刷には出ない）
+  staff:'',shipper:'',people:'',start:'',end:'',wl:''});
 const dnSum=d=>d.lines.reduce((s,l)=>s+(+l.per||0)*(+l.cnt||0),0);
 const wareki=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||'');return m?[+m[1]-2018,+m[2],+m[3]]:['','',''];};
 // 「広島」→「広島県産」、「北海道」→「北海道産」のように紙の書き方にそろえる
 const dnOrigin=o=>{o=(o||'').trim();if(!o||/産$/.test(o))return o;if(/[都道府県]$/.test(o))return o+'産';if(o==='東京')return '東京都産';if(o==='大阪'||o==='京都')return o+'府産';return /^[一-鿿]{2,3}$/.test(o)?o+'県産':o;};
 function dnFromRow(r){
-  DN.cur={...dnBlank(),date:r.date||isoDay(new Date()),origin:dnOrigin(r.origin),item:r.item||'',grades:[{grade:r.grade||'',box:r.box||''}],spec:r.form||'',total:r.qty?String(r.qty):'',src:r.id};
+  DN.cur={...dnBlank(),date:r.date||isoDay(new Date()),origin:dnOrigin(r.origin),item:r.item||'',grades:[{grade:r.grade||'',box:r.box||''}],spec:r.form||'',total:r.qty?String(r.qty):'',src:r.id,
+    note:r.note||'',staff:r.staff||'',shipper:r.shipper||'',people:r.people?String(r.people):'',start:r.start||'',end:r.end||'',wl:r.id};
   if(current==='delivery')render();else location.hash='#delivery';
 }
 function dnPaper(d,copy){
   const [y,m,dd]=wareki(d.date);const g=d.grades.length?d.grades:[{grade:'',box:''}];const n=g.length;
   const ls=d.lines.filter(l=>l.per||l.cnt);const lines=ls.length?ls:[{per:'',cnt:''}];
-  const rh=Math.min(10.5,148/(lines.length+8.4)).toFixed(2);  // 印刷時の1行の高さ(mm)。内訳が増えても A5 の半分に収める
+  const rh=Math.min(10.5,148/(lines.length+9.4)).toFixed(2);  // 印刷時の1行の高さ(mm)。内訳が増えても A5 の半分に収める
   const cell=v=>`<td colspan="${n}">${ea(v)}</td>`;
   return `<div class="dn-p">
   <div class="dn-hd"><div class="dn-title">納 品 書${copy?'<small>（控）</small>':''}</div><div class="dn-date">令和<b>${y}</b>年<b>${m}</b>月<b>${dd}</b>日</div></div>
@@ -1389,7 +1408,8 @@ function dnPaper(d,copy){
     <tr class="dn-sep"><th>合計数量</th><td colspan="${n}" class="dn-big">${ea(d.total)}</td></tr>
     ${lines.map((l,i)=>`<tr>${i===0?`<th rowspan="${lines.length}">内訳</th>`:''}${cell(l.per||l.cnt?`${l.per} × ${l.cnt}`:'')}</tr>`).join('')}
     <tr class="dn-sep"><th>廃棄</th>${cell(d.waste)}</tr>
-    <tr><th>不良</th>${cell(d.defect)}</tr>
+    <tr><th>余り</th>${cell(d.defect)}</tr>
+    <tr><th>備考</th><td colspan="${n}" class="dn-note">${ea(d.note||'')}</td></tr>
   </table></div>`;
 }
 // 画面表示・印刷・保存用HTMLで共通のスタイル（紙と同じく白地に黒罫線）
@@ -1403,7 +1423,7 @@ const DN_CSS=`.dn-p{background:#fff;color:#111;font-family:"Noto Sans JP","Hirag
 .dn-t{width:100%;border-collapse:collapse;border:2px solid #111;table-layout:fixed}
 .dn-t th,.dn-t td{border:1px solid #111;height:40px;padding:4px 10px;text-align:center;font-size:16px}
 .dn-t th{width:30%;font-weight:600;letter-spacing:.05em}.dn-t td{font-size:18px}
-.dn-t tr.dn-sep>*{border-top:4px double #111}.dn-t .dn-big{font-size:22px;font-weight:700;height:52px}
+.dn-t tr.dn-sep>*{border-top:4px double #111}.dn-t td.dn-note{font-size:14px;text-align:left}.dn-t .dn-big{font-size:22px;font-weight:700;height:52px}
 #dn-print{display:none}
 .dn-title small{font-size:.62em;letter-spacing:.1em;font-weight:600}
 .dn-sheet{display:flex;width:297mm;height:210mm;background:#fff;box-sizing:border-box}
@@ -1434,7 +1454,13 @@ function dnFormHTML(d){
     ${row('内訳',`${d.lines.map((x,i)=>`<div class="dn-pair"><input type="number" min="0" data-l="${i}" data-lk="per" value="${ea(x.per)}" placeholder="入数" ${ro}><span class="muted">×</span><input type="number" min="0" data-l="${i}" data-lk="cnt" value="${ea(x.cnt)}" placeholder="ケース数" ${ro}><span class="num muted dn-sub">${(+x.per||0)*(+x.cnt||0)||''}</span>${d.lines.length>1?`<button class="lnk" data-lrm="${i}" aria-label="この内訳を削除">削除</button>`:''}</div>`).join('')}<button class="lnk" id="dn-ladd">＋ 内訳を追加</button>`)}
     ${row('合計数量',`<div class="dn-pair">${inp('total','116')}<span class="muted" id="dn-tnote">${dnSum(d)?'内訳から自動計算':''}</span></div>`)}
     ${row('廃棄',inp('waste','700g'))}
-    ${row('不良',inp('defect',''))}
+    ${row('余り',inp('defect',''))}
+    ${row('備考',inp('note',''))}
+    <div class="dn-wl-h"><b>作業の記録</b><span class="muted">担当者・人数・開始・終了を入れて保存すると、作業日報の行が自動でできます（印刷には出ません）</span></div>
+    ${row('担当者',`<select data-dk="staff" ${ro}><option value="">選んでください</option>${opt(dnStaffOpts().map(x=>[x.id,x.name]),d.staff)}</select>`)}
+    ${row('荷主',`<input data-dk="shipper" value="${ea(d.shipper||'')}" placeholder="仁田" list="wl-dl-shipper" ${ro}>`)}
+    ${row('人数・時間',`<div class="dn-pair dn-time"><input data-dk="people" type="number" min="1" inputmode="numeric" value="${ea(d.people||'')}" placeholder="人数" aria-label="人数" ${ro}><span class="muted">人</span><input data-dk="start" type="time" value="${ea(d.start||'')}" aria-label="開始" ${ro}><span class="muted">〜</span><input data-dk="end" type="time" value="${ea(d.end||'')}" aria-label="終了" ${ro}></div>`)}
+    ${d.wl&&WL.rows.some(r=>r.id===d.wl)?row('',`<span class="muted" style="font-size:12px">作業日報と連動しています。保存すると日報の行も同じ内容に更新されます。</span>`):''}
   </div>`;
 }
 function dnListHTML(){
@@ -1446,8 +1472,8 @@ R.delivery=()=>{
   return `<section class="grid dn-grid">
     <div class="card">
       <div class="ch"><h2>納品書の内容</h2><div class="grow"></div>${DN.back&&canSee('station')?'<a class="btn ghost" href="#station" style="text-decoration:none">現場の画面に戻る</a>':''}<button class="btn ghost" id="dn-new">新しく作成</button></div>
-      <div class="muted" style="font-size:12px;margin:-4px 0 12px">作業日報の各行にある「納品書」から作ると、産地・品名・等級・元箱・規格（加工形態）・合計数量が入った状態で始まります。</div>
-      <div id="dn-form">${dnFormHTML(d)}</div>
+      <div class="muted" style="font-size:12px;margin:-4px 0 12px">下の「作業の記録」に担当者・人数・時間を入れて保存すると、作業日報の行も自動でできます。作業日報の各行にある「納品書」から作ると、日報の内容が入った状態で始まります。</div>
+      ${wlLists()}<div id="dn-form">${dnFormHTML(d)}</div>
       <div class="dn-act"><button class="btn c" style="--c:var(--g)" id="dn-print-btn">印刷する</button><button class="btn ghost" id="dn-html" ${WL.dl?'':'hidden'}>HTMLで保存</button><button class="btn ghost" id="dn-save">記録だけ保存</button><button class="btn ghost" id="dn-pdf">PDFで保存</button></div>
       <div class="muted" style="font-size:12px;margin-top:8px">A4 横の1枚に、左に納品書・右に控えを並べて印刷します（真ん中の点線で切ると A5 縦が2枚）。「PDFで保存」を押すと、同じ形の PDF を保存できます。この画面から印刷できない環境では「HTMLで保存」したファイルをブラウザで開いて印刷してください。</div>
     </div>
@@ -1460,9 +1486,30 @@ function dnRefresh(form){
   if(form)$('#dn-form').innerHTML=dnFormHTML(DN.cur);
   $('#dn-paper').innerHTML=dnPaper(DN.cur);$('#dn-list').innerHTML=dnListHTML();bindDN();
 }
-function dnValid(){const d=DN.cur;if(!d.item.trim()||!String(d.total).trim()){toast('商品名と合計数量を入力してください');return false}return true}
+const dnStaffOpts=()=>STAFF.filter(s=>inScope(s.f)&&!FACT[s.f].planned);
+// 作業の記録が1つでも入っていれば、作業日報に必要な項目がそろっているかを確かめる
+const dnHasWork=d=>['staff','people','start','end'].some(k=>String(d[k]||'').trim());
+function dnValid(){const d=DN.cur;if(!d.item.trim()||!String(d.total).trim()){toast('商品名と合計数量を入力してください');return false}
+  if(dnHasWork(d)){
+    const miss=[['staff','担当者'],['spec','規格'],['people','人数'],['start','開始'],['end','終了']].filter(([k])=>!String(d[k]||'').trim());
+    if(miss.length){toast(`作業日報を作るには、${miss.map(x=>x[1]).join('・')}を入力してください`);const e=$(`#dn-form [data-dk="${miss[0][0]}"]`);if(e)e.focus();return false}
+    if(toMin(d.end)<=toMin(d.start)){toast('終了は開始より後の時刻にしてください');const e=$('#dn-form [data-dk=end]');if(e)e.focus();return false}
+  }
+  return true}
+// 納品書の内容から作業日報の行を作る・更新する（納品書の「規格」は日報の「加工形態」にあたる）
+function dnToWL(d){
+  if(!dnHasWork(d)||!WL.canWrite||WL.state==='readonly')return null;
+  const s=staffById(d.staff),id=d.wl||('w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),prev=WL.rows.find(x=>x.id===id)||{};
+  const g=(d.grades||[]).filter(x=>x.grade||x.box);
+  const r={...prev,id,date:d.date,f:s?.f||prev.f||'shion',staff:d.staff,shipper:(d.shipper||'').trim(),origin:(d.origin||'').trim(),item:d.item.trim(),
+    grade:g.map(x=>x.grade).filter(Boolean).join(' / '),spec:prev.spec||'',box:g.map(x=>x.box).filter(Boolean).join(' / '),form:(d.spec||'').trim(),
+    people:Math.max(1,+d.people||1),qty:+String(d.total).replace(/[^\d.]/g,'')||0,start:d.start,end:d.end,note:(d.note||'').trim(),
+    wage:prev.wage!=null&&prev.staff===d.staff?prev.wage:(s?.hourly||0),dn:d.id,at:prev.at||Date.now()};
+  d.wl=id;wlSave(r);refreshWL();return r;
+}
 async function dnStore(){
   const d=DN.cur;if(!d.id)d.id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const w=dnToWL(d);if(w&&!DN.wlToast){DN.wlToast=1;setTimeout(()=>DN.wlToast=0,1500);setTimeout(()=>toast(`作業日報にも記録しました（${w.item} ${num(w.qty)}個・${w.people}人 ${w.start}〜${w.end}）`),900)}
   d.at=Date.now();const i=DN.list.findIndex(x=>x.id===d.id);const copy=JSON.parse(JSON.stringify(d));if(i<0)DN.list.unshift(copy);else DN.list[i]=copy;
   if(!DN.db){store.set('delivery',DN.list);return true}
   const {id,...body}=copy;if(WL.uid)body.by=WL.uid;
@@ -1530,9 +1577,9 @@ function dnDraw(c,d,copy){
   // 表
   const g=d.grades.length?d.grades:[{grade:'',box:''}],n=g.length;
   const ls=d.lines.filter(l=>l.per||l.cnt),lines=ls.length?ls:[{per:'',cnt:''}];
-  const T=48,TW=R-L,TH=TW*.3,big=15,rh=Math.min(12,(200-T-big)/(8+lines.length-1));
+  const T=48,TW=R-L,TH=TW*.3,big=15,rh=Math.min(12,(200-T-big)/(9+lines.length-1));
   const rows=[['産地',[d.origin]],['商品名',[d.item]],['等級',g.map(x=>x.grade)],['元箱',g.map(x=>x.box)],['規格',[d.spec]],
-    ['合計数量',[d.total],'big',1],...lines.map((l,i)=>[i===0?'内訳':'',[l.per||l.cnt?`${l.per} × ${l.cnt}`:''],'',0,i]),['廃棄',[d.waste],'',1],['不良',[d.defect]]];
+    ['合計数量',[d.total],'big',1],...lines.map((l,i)=>[i===0?'内訳':'',[l.per||l.cnt?`${l.per} × ${l.cnt}`:''],'',0,i]),['廃棄',[d.waste],'',1],['余り',[d.defect]],['備考',[d.note||'']]];
   let yy=T;const th0=lines.length;
   rows.forEach(([h,vals,kind,sep,li])=>{
     const hh=kind==='big'?big:rh,mid=yy+hh/2+1.6*(kind==='big'?1.25:1);
