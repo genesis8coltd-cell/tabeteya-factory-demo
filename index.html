@@ -639,7 +639,6 @@ const VIEWS={
   simulator:{t:'加工手数料シミュレーター',s:'ケース数 → 袋数 → 手数料を2工場で同時試算',c:'var(--y)',ic:'<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/>',sm:'Fee Calc'},
   worklog:{t:'作業日報',s:'荷主・品名・加工形態ごとに、誰が何人で何時間かけていくつ加工したかを記録',c:'var(--lime)',ic:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',sm:'Daily Report'},
   delivery:{t:'納品書',s:'納品書を紙と同じ形式で印刷・保存。人数と時間を入れると作業日報も自動で作成',c:'var(--sky)',ic:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h8"/>',sm:'Delivery'},
-  outsource:{t:'外注先',s:'外注先の方が、その日の作業内容と加工数を入力する画面',c:'var(--sky)',ic:'<circle cx="8" cy="7" r="3.5"/><path d="M2 20v-1.5A4.5 4.5 0 0 1 6.5 14h3A4.5 4.5 0 0 1 14 18.5V20"/><path d="M22 10h-6M18.5 6.5 15 10l3.5 3.5"/>',sm:'Partner'},
   invoice:{t:'請求書',s:'保存した納品書を締め日ごとに日付順でまとめ、請求書を印刷',c:'var(--sky)',ic:'<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M12 13.5v4M10 15.5h4"/>',sm:'Invoice'},
   production:{t:'生産・品質管理',s:'ロット進捗と HACCP 重要管理点（CCP）を一元管理',c:'var(--o)',ic:'<path d="M3 21V9l6 4V9l6 4V5l6 4v12z"/><path d="M7 17h2M12 17h2M17 17h2"/>',sm:'Production'},
   attendance:{t:'勤怠管理',s:'打刻・出勤状況・残業時間（36協定）を拠点横断で把握',c:'var(--r)',ic:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',sm:'Attendance'},
@@ -653,9 +652,8 @@ let current='dashboard';
 // 表示するアカウント：管理者＝全画面、シオン経理＝シオンの数字、現場＝日報の入力（時給・人件費は表示しない）
 const ROLES={
   admin:{n:'管理者',a:'管',c:'var(--brown)',d:'全拠点・全画面',views:null,scope:null,cost:true},
-  acct:{n:'シオン経理',a:'経',c:'var(--y)',d:'シオン加工場の数字',views:['dashboard','simulator','worklog','delivery','outsource','invoice','attendance','labor'],scope:'shion',cost:true},
-  floor:{n:'現場',a:'現',c:'var(--lime)',d:'現場の共有パソコン',views:['station','worklog','delivery','outsource','attendance','production'],scope:'shion',cost:false},
-  sub:{n:'外注先',a:'外',c:'var(--sky)',d:'外注先の入力だけ',views:['outsource'],scope:'shion',cost:false}};
+  acct:{n:'シオン経理',a:'経',c:'var(--y)',d:'シオン加工場の数字',views:['dashboard','simulator','worklog','delivery','invoice','attendance','labor'],scope:'shion',cost:true},
+  floor:{n:'現場',a:'現',c:'var(--lime)',d:'現場の共有パソコン',views:['station','worklog','delivery','attendance','production'],scope:'shion',cost:false}};
 if(DEMO)ROLES.demo={n:'デモ',a:'デ',c:'var(--o)',d:'サンプルデータ',views:Object.keys(VIEWS).filter(k=>k!=='master'),scope:null,cost:false};
 let role=DEMO?'demo':store.get('role','admin');if(!ROLES[role])role='admin';
 const RO=()=>ROLES[role];
@@ -685,7 +683,7 @@ function render(){
   const v=VIEWS[current];
   $('#title').textContent=v.t;$('#subtitle').textContent=v.s;
   $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===current));
-  $('#scope').style.visibility=RO().scope||current==='station'||current==='simulator'||current==='hearing'||current==='delivery'||current==='outsource'||current==='invoice'||current==='master'?'hidden':'visible';
+  $('#scope').style.visibility=RO().scope||current==='station'||current==='simulator'||current==='hearing'||current==='delivery'||current==='invoice'||current==='master'?'hidden':'visible';
   const el=$('#view');el.classList.remove('enter');
   const planned=scope==='newf'&&['production','attendance','labor','worklog'].includes(current);
   el.innerHTML=planned?planOnly(current):current==='dashboard'&&scope==='newf'?planDash():R[current]();
@@ -1296,7 +1294,7 @@ async function initWorklog(){
   if(DEMO&&!store.get('worklog',null)){ // デモ用のサンプル日報（日付は今日から何日前か）
     const t=new Date();store.set('worklog',[[4,"S008","仁田","北海道","メロン","2L","5玉","3k",3,"3P",250,"09:00","09:40"],[3,"S003","広印","北海道","トマト","","","9k",3,"150g/袋",210,"09:00","09:45"],[3,"S007","土井","青森","白菜","","","15k",2,"1/4 袋詰め",96,"13:00","14:00"],[2,"S001","T.B","福島","桃","秀","15玉","",2,"ネット詰め",120,"09:00","09:30"],[2,"S006","仁田","北海道","玉ねぎ","L","","20k",3,"3P",300,"10:00","11:00"],[1,"S002","仁田","北海道","メロン","L","4玉","3k",3,"3P",380,"09:00","09:40"],[1,"S004","土井","広島","春菊","5k","","2c/s",2,"180g/袋",160,"09:00","09:50"],[1,"S005","広印","熊本","ブロッコリー","M","","9k",4,"150g/袋",420,"13:00","14:00"],[0,"S001","仁田","北海道","メロン","L","4玉","3k",3,"3P",334,"09:00","09:25"],[0,"S001","広印","北海道","トマト","","","9k",3,"150g/袋",180,"09:25","10:00"],[0,"S001","広印","北海道","トマト","","","6k",3,"150g/袋",118,"10:00","10:30"],[0,"S002","土井","青森","春菊","4k","","3c/s",2,"180g/袋",116,"10:00","10:40"],[0,"S003","T.B","福島","桃","秀","15玉","",2,"ネット詰め",94,"10:00","10:10"],[0,"S003","広印","北海道","キャベツ","","","15k",3,"150g/袋",342,"13:00","14:20"]].map((x,i)=>{const d=new Date(t);d.setDate(t.getDate()-x[0]);
       return {id:'demo'+i,date:isoDay(d),f:'shion',staff:x[1],shipper:x[2],origin:x[3],item:x[4],grade:x[5],spec:x[6],box:x[7],people:x[8],form:x[9],qty:x[10],start:x[11],end:x[12],note:'サンプル',at:i}}))}
-  const local=()=>{WL.state='local';WL.db=null;WL.rows=store.get('worklog',[]).map(normWL);refreshWL();initDelivery(null);initOutsource(null);initInvoice(null);dlLater()};
+  const local=()=>{WL.state='local';WL.db=null;WL.rows=store.get('worklog',[]).map(normWL);refreshWL();initDelivery(null);initInvoice(null);dlLater()};
   // 共有DBが使えない時（デモ版など）も、claude.ai 上ならファイル保存の仕組みを使う（GitHub Pages ではブラウザの通常ダウンロード）
   async function dlLater(){let k=window.claude;for(let i=0;i<10&&!(k&&k.use);i++){await new Promise(r=>setTimeout(r,200));k=window.claude}
     if(!k||!k.use)return;try{WL.dl=await k.use('downloads');const b=$('#wl-csv');if(b)b.hidden=!WL.dl;const h=$('#dn-html');if(h)h.hidden=!WL.dl}catch(e){}}
@@ -1307,7 +1305,7 @@ async function initWorklog(){
   WL.db=db;
   try{const u=await c.use('user');if(u){WL.uid=await u.id();const cw=await u.can('data.write');if(cw===false)WL.canWrite=false}}catch(e){}
   try{WL.dl=await c.use('downloads');const b=$('#wl-csv');if(b)b.hidden=!WL.dl}catch(e){}
-  initDelivery(db);initOutsource(db);initMaster(db);initInvoice(db);
+  initDelivery(db);initMaster(db);initInvoice(db);
   db.collection('worklog').orderBy('date','desc').limit(1000).onSnapshot(s=>{
     WL.rows=s.docs.map(d=>normWL({id:d.id,...d.data()}));
     if(!s.metadata.fromCache){clearTimeout(timer);if(WL.state!=='readonly')WL.state=WL.canWrite?'live':'readonly'}
@@ -1380,7 +1378,10 @@ const ISSUER={addr:'広島市西区草津港1丁目48-22',name:'株式会社 SIO
 const DN={list:[],db:null,cur:null,del:null,state:'connecting'};
 const dnBlank=()=>({id:'',date:isoDay(new Date()),to:'TABETEYA',origin:'',item:'',grades:[{grade:'',box:''}],spec:'',lines:[{per:'',cnt:''}],total:'',waste:'',defect:'',note:'',src:'',
   // 作業の記録（入れると作業日報の行が自動でできる。印刷には出ない）
-  staff:'',shipper:'',people:'',start:'',end:'',wl:''});
+  staff:'',shipper:'',people:'',start:'',end:'',wl:'',
+  // 外注（外注先に頼んだ分。納品書の記録にだけ残し、社内の作業日報・人件費には入れない。印刷には出ない）
+  osCo:'',osPerson:'',osPeople:'',osStart:'',osEnd:'',osQty:''});
+const dnHasOS=d=>['osCo','osPerson','osPeople','osStart','osEnd','osQty'].some(k=>String(d[k]||'').trim());
 const dnSum=d=>d.lines.reduce((s,l)=>s+(+l.per||0)*(+l.cnt||0),0);
 const wareki=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||'');return m?[+m[1]-2018,+m[2],+m[3]]:['','',''];};
 // 「広島」→「広島県産」、「北海道」→「北海道産」のように紙の書き方にそろえる
@@ -1463,11 +1464,16 @@ function dnFormHTML(d){
     ${row('荷主',`<input data-dk="shipper" value="${ea(d.shipper||'')}" placeholder="仁田" list="wl-dl-shipper" ${ro}>`)}
     ${row('人数・時間',`<div class="dn-pair dn-time"><input data-dk="people" type="number" min="1" inputmode="numeric" value="${ea(d.people||'')}" placeholder="人数" aria-label="人数" ${ro}><span class="muted">人</span><input data-dk="start" type="time" value="${ea(d.start||'')}" aria-label="開始" ${ro}><span class="muted">〜</span><input data-dk="end" type="time" value="${ea(d.end||'')}" aria-label="終了" ${ro}></div>`)}
     ${d.wl&&WL.rows.some(r=>r.id===d.wl)?row('',`<span class="muted" style="font-size:12px">作業日報と連動しています。保存すると日報の行も同じ内容に更新されます。</span>`):''}
+    <div class="dn-wl-h"><b>外注</b><span class="muted">外注先に頼んだ分があるときだけ入れます（印刷と作業日報には出ません）</span></div>
+    ${row('外注先名',`<input data-dk="osCo" value="${ea(d.osCo||'')}" list="dn-dl-os" ${ro}><datalist id="dn-dl-os">${[...new Set(DN.list.map(x=>x.osCo).filter(Boolean))].sort().map(v=>`<option value="${ea(v)}">`).join('')}</datalist>`)}
+    ${row('担当者名',`<input data-dk="osPerson" value="${ea(d.osPerson||'')}" ${ro}>`)}
+    ${row('人数・時間',`<div class="dn-pair dn-time"><input data-dk="osPeople" type="number" min="1" inputmode="numeric" value="${ea(d.osPeople||'')}" placeholder="人数" aria-label="外注の人数" ${ro}><span class="muted">人</span><input data-dk="osStart" type="time" value="${ea(d.osStart||'')}" aria-label="外注の開始" ${ro}><span class="muted">〜</span><input data-dk="osEnd" type="time" value="${ea(d.osEnd||'')}" aria-label="外注の終了" ${ro}></div>`)}
+    ${row('加工数',`<input data-dk="osQty" type="number" min="0" inputmode="numeric" value="${ea(d.osQty||'')}" placeholder="外注先が加工した数" ${ro}>`)}
   </div>`;
 }
 function dnListHTML(){
   if(!DN.list.length)return `<div class="empty">保存した納品書はまだありません。印刷または保存すると、ここに記録が残ります。</div>`;
-  return `<div class="tbl-wrap"><table class="dn-hist"><thead><tr><th>納品日</th><th>宛先</th><th>商品名</th><th>等級</th><th class="r">合計数量</th><th></th></tr></thead><tbody>${DN.list.map(d=>`<tr data-open="${d.id}" class="${DN.cur&&DN.cur.id===d.id?'sel':''}"><td class="num">${ea(d.date)}</td><td>${ea(d.to)}</td><td>${ea(d.item)}</td><td>${ea((d.grades||[]).map(g=>g.grade).filter(Boolean).join(' / '))}</td><td class="num r">${ea(d.total)}</td><td class="r"><button class="del ${DN.del===d.id?'armed':''}" data-ddel="${d.id}" aria-label="この納品書を削除">${DN.del===d.id?'削除する':'×'}</button></td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="tbl-wrap"><table class="dn-hist"><thead><tr><th>納品日</th><th>宛先</th><th>商品名</th><th>等級</th><th class="r">合計数量</th><th>外注</th><th></th></tr></thead><tbody>${DN.list.map(d=>`<tr data-open="${d.id}" class="${DN.cur&&DN.cur.id===d.id?'sel':''}"><td class="num">${ea(d.date)}</td><td>${ea(d.to)}</td><td>${ea(d.item)}</td><td>${ea((d.grades||[]).map(g=>g.grade).filter(Boolean).join(' / '))}</td><td class="num r">${ea(d.total)}</td><td>${d.osCo?`${ea(d.osCo)}${d.osQty?` <span class="muted">${num(+d.osQty)}</span>`:''}`:''}</td><td class="r"><button class="del ${DN.del===d.id?'armed':''}" data-ddel="${d.id}" aria-label="この納品書を削除">${DN.del===d.id?'削除する':'×'}</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 R.delivery=()=>{
   if(!DN.cur)DN.cur=dnBlank();const d=DN.cur;
@@ -1497,6 +1503,10 @@ function dnValid(){const d=DN.cur;if(!d.item.trim()||!String(d.total).trim()){to
     if(miss.length){toast(`作業日報を作るには、${miss.map(x=>x[1]).join('・')}を入力してください`);const e=$(`#dn-form [data-dk="${miss[0][0]}"]`);if(e)e.focus();return false}
     if(toMin(d.end)<=toMin(d.start)){toast('終了は開始より後の時刻にしてください');const e=$('#dn-form [data-dk=end]');if(e)e.focus();return false}
   }
+  if(dnHasOS(d)){const go=(m,k)=>{toast(m);$(`#dn-form [data-dk="${k}"]`)?.focus();return false};
+    if(!String(d.osCo||'').trim())return go('外注先名を入力してください','osCo');
+    if(!d.osStart!==!d.osEnd)return go('外注の時間は、開始と終了の両方を入力してください',d.osStart?'osEnd':'osStart');
+    if(d.osStart&&toMin(d.osEnd)<=toMin(d.osStart))return go('外注の終了は、開始より後の時刻にしてください','osEnd')}
   return true}
 // 納品書の内容から作業日報の行を作る・更新する（納品書の「規格」は日報の「加工形態」にあたる）
 function dnToWL(d){
@@ -1621,103 +1631,6 @@ function initDelivery(db){
     if(current==='delivery'&&!$('#dn-form')?.contains(document.activeElement)){$('#dn-list').innerHTML=dnListHTML();bindDN()}
     if(current==='invoice'&&!$('#inv-body')?.contains(document.activeElement))render();
   },()=>{DN.state='stale'});
-}
-
-/* ---------- 外注先の作業入力 ---------- */
-// 外注先の人が入れる画面。社内の人件費・生産性の計算に混ざらないよう、作業日報とは別の記録（共有DBの outsource）に保存する
-const OS={list:[],db:null,cur:null,del:null,dt:null,month:'',co:'',state:'connecting'};
-const OS_F=[['date','作業日',1,'date'],['co','外注先名',1],['person','担当者名'],['shipper','荷主'],['origin','産地'],['item','品名',1],['grade','等級'],['form','加工形態',1],['people','人数',1,'number'],['qty','加工数',1,'number'],['start','開始','','time'],['end','終了','','time'],['waste','廃棄'],['rest','余り'],['note','備考']];
-const osBlank=p=>({id:'',date:isoDay(new Date()),co:p?.co||'',person:p?.person||'',shipper:p?.shipper||'',origin:p?.origin||'',item:p?.item||'',grade:'',form:p?.form||'',people:p?.people||'',qty:'',start:p?.end||'',end:'',waste:'',rest:'',note:''});
-const osSub=()=>role==='sub'; // 外注先の表示：ほかの外注先の名前や記録は出さない
-const osCos=()=>[...new Set(OS.list.map(r=>r.co).filter(Boolean))].sort();
-const osCo=()=>osSub()?(OS.cur?.co||'').trim():OS.co;
-const osRows=()=>osSub()&&!osCo()?[]:OS.list.filter(r=>(r.date||'').startsWith(OS.month)&&(!osCo()||r.co===osCo())).sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0));
-const osRO=()=>!WL.canWrite||WL.state==='readonly';
-function osFormHTML(d){
-  const ro=osRO()?'disabled':'',list=k=>k==='co'?(osSub()?'':'list="os-dl-co"'):k==='shipper'&&osSub()?'':['shipper','origin','item','grade','form'].includes(k)?`list="wl-dl-${k}"`:'';
-  return OS_F.map(([k,l,req,type])=>`<div class="fld ${req?'req':''}"${k==='note'?' style="grid-column:span 2"':''}><label for="os-${k}">${l}</label><input id="os-${k}" data-ok="${k}" type="${type||'text'}" ${type==='number'?'min="0" inputmode="numeric"':''} ${type?'':list(k)} value="${ea(d[k])}" ${ro}></div>`).join('');
-}
-function osListHTML(){
-  const rows=osRows();
-  if(!rows.length)return `<div class="empty">${osSub()&&!osCo()?'上の「外注先名」を入れると、登録した記録がここに出ます。':'この月の記録はまだありません。'}</div>`;
-  return `<div class="tbl-wrap"><table class="dn-hist"><thead><tr><th>作業日</th><th>外注先</th><th>担当者</th><th>荷主</th><th>品名</th><th>加工形態</th><th class="r">人数</th><th>時間</th><th class="r">加工数</th><th>廃棄</th><th>余り</th><th>備考</th><th></th></tr></thead><tbody>
-    ${rows.map(r=>`<tr data-oopen="${ea(r.id)}" class="${OS.cur&&OS.cur.id===r.id?'sel':''}"><td class="num">${ea(r.date)}</td><td>${ea(r.co)}</td><td>${ea(r.person)}</td><td>${ea(r.shipper)}</td><td><b>${ea(r.item)}</b>${r.grade?` <span class="muted">${ea(r.grade)}</span>`:''}</td><td>${ea(r.form)}</td><td class="num r">${ea(r.people)}</td><td class="num">${r.start?`${ea(r.start)}〜${ea(r.end)}`:'—'}</td><td class="num r">${num(+r.qty||0)}</td><td>${ea(r.waste)}</td><td>${ea(r.rest)}</td><td>${ea(r.note)}</td><td class="r">${osRO()?'':`<button class="del ${OS.del===r.id?'armed':''}" data-odel="${ea(r.id)}" aria-label="この記録を削除">${OS.del===r.id?'削除する':'×'}</button>`}</td></tr>`).join('')}
-    <tr class="tot"><td colspan="8">合計 ${rows.length}件</td><td class="num r">${num(rows.reduce((s,r)=>s+(+r.qty||0),0))}</td><td colspan="4"></td></tr></tbody></table></div>`;
-}
-const osCoOpts=()=>opt([['','すべての外注先'],...osCos().map(c=>[c,c])],OS.co);
-R.outsource=()=>{
-  if(!OS.cur)OS.cur=osBlank();if(!OS.month)OS.month=isoDay(new Date()).slice(0,7);
-  const d=OS.cur,ro=osRO()?'disabled':'';
-  return `<section class="card">
-    <div class="ch"><h2 id="os-h">${d.id?'記録を直す':'作業を入力'}</h2><div class="grow"></div><button class="btn ghost" id="os-new">新しく入力</button></div>
-    ${wlLists()}<datalist id="os-dl-co">${osSub()?'':osCos().map(c=>`<option value="${ea(c)}">`).join('')}</datalist>
-    <div class="stn-form" id="os-form">${osFormHTML(d)}</div>
-    <div class="stn-acts"><button class="btn c" style="--c:var(--g)" id="os-save" ${ro}>${d.id?'変更を保存する':'登録する'}</button><span class="muted" style="font-size:12px">${ro?'閲覧のみのため登録できません。':'登録すると、外注先名や品名などを残したまま、続けて次の作業を入れられます。'}</span></div>
-  </section>
-  <section class="card"><div class="ch"><h2>登録した記録</h2><span class="muted" style="font-size:12px">行を押すと、上の欄で直せます</span></div>
-    <div class="toolbar"><div class="fld"><div class="in"><input type="month" id="os-month" value="${OS.month}" aria-label="表示する月"></div></div>
-      ${osSub()?'':`<div class="fld"><div class="in"><select id="os-co-f" aria-label="外注先で絞り込む">${osCoOpts()}</select></div></div>`}
-      <div class="grow"></div><button class="btn ghost" id="os-copy">表をコピー</button></div>
-    <div id="os-list">${osListHTML()}</div></section>`;
-};
-function osRefreshList(){
-  if(OS.co&&!osCos().includes(OS.co))OS.co=''; // 絞り込み中の外注先の記録がなくなったら、全件表示に戻す
-  if(current!=='outsource'||!$('#os-list'))return;$('#os-list').innerHTML=osListHTML();
-  const f=$('#os-co-f');if(f&&document.activeElement!==f)f.innerHTML=osCoOpts();
-  const dl=$('#os-dl-co');if(dl&&!osSub())dl.innerHTML=osCos().map(c=>`<option value="${ea(c)}">`).join('');bindOSList();
-}
-function osOpen(d){OS.cur=d;$('#os-form').innerHTML=osFormHTML(d);$('#os-h').textContent=d.id?'記録を直す':'作業を入力';$('#os-save').textContent=d.id?'変更を保存する':'登録する';bindOSForm();osRefreshList()}
-function osValid(){
-  const d=OS.cur,go=(m,k)=>{toast(m);$(`#os-form [data-ok="${k}"]`)?.focus();return false};
-  const miss=OS_F.filter(([k,,req])=>req&&!String(d[k]??'').trim());
-  if(miss.length)return go(`${miss.map(x=>x[1]).join('・')}を入力してください`,miss[0][0]);
-  if(!(+d.people>0))return go('人数は1以上で入力してください','people');
-  if(!(+d.qty>0))return go('加工数は1以上で入力してください','qty');
-  if(!d.start!==!d.end)return go('時間は開始と終了の両方を入力してください',d.start?'end':'start');
-  if(d.start&&toMin(d.end)<=toMin(d.start))return go('終了は開始より後の時刻にしてください','end');
-  return true;
-}
-async function osSave(){
-  if(osRO()||!osValid())return;
-  const btn=$('#os-save');btn.disabled=true;
-  const r={};OS_F.forEach(([k,,,t])=>r[k]=t==='number'?+OS.cur[k]:String(OS.cur[k]||'').trim());
-  r.at=OS.cur.at||Date.now();const edit=!!OS.cur.id,id=OS.cur.id||'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  if(OS.db){const body={...r};if(WL.uid)body.by=WL.uid;
-    try{await OS.db.collection('outsource').doc(id).set(body)}catch(e){btn.disabled=false;toast('保存できませんでした。通信状況を確認してもう一度押してください');return}}
-  const i=OS.list.findIndex(x=>x.id===id),row={id,...r};if(i<0)OS.list.push(row);else OS.list[i]=row;
-  if(!OS.db)store.set('outsource',OS.list);
-  OS.month=r.date.slice(0,7);if(OS.co&&OS.co!==r.co)OS.co='';
-  toast(`${edit?'変更を保存しました':'登録しました'}（${r.item} ${num(r.qty)}個）`);
-  OS.cur=osBlank(row);if(current!=='outsource')return;
-  btn.disabled=false;$('#os-month').value=OS.month;osOpen(OS.cur);
-}
-function bindOSForm(){$$('#os-form [data-ok]').forEach(el=>el.oninput=()=>{OS.cur[el.dataset.ok]=el.value;if(el.dataset.ok==='co'&&osSub())osRefreshList()})}
-function bindOSList(){
-  $$('#os-list [data-oopen]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('[data-odel]'))return;const r=OS.list.find(x=>x.id===tr.dataset.oopen);if(r){osOpen({...osBlank(),...r});$('#os-form').scrollIntoView({block:'center'})}});
-  $$('#os-list [data-odel]').forEach(b=>b.onclick=async()=>{const id=b.dataset.odel;clearTimeout(OS.dt);
-    if(OS.del!==id){OS.del=id;osRefreshList();OS.dt=setTimeout(()=>{OS.del=null;osRefreshList()},3000);return}
-    OS.del=null;
-    if(OS.db){try{await OS.db.collection('outsource').doc(id).delete()}catch(e){toast('削除できませんでした');osRefreshList();return}}
-    OS.list=OS.list.filter(x=>x.id!==id);if(!OS.db)store.set('outsource',OS.list);
-    if(OS.cur?.id===id&&current==='outsource')osOpen(osBlank(OS.cur));else osRefreshList();toast('記録を削除しました')});
-}
-AFTER.outsource=()=>{
-  bindOSForm();bindOSList();
-  $('#os-save').onclick=osSave;
-  $('#os-new').onclick=()=>osOpen(osBlank({co:OS.cur.co,person:OS.cur.person}));
-  $('#os-month').onchange=e=>{OS.month=e.target.value||isoDay(new Date()).slice(0,7);e.target.value=OS.month;osRefreshList()};
-  const f=$('#os-co-f');if(f)f.onchange=()=>{OS.co=f.value;osRefreshList()};
-  $('#os-copy').onclick=()=>{const t=[OS_F.map(x=>x[1]),...osRows().map(r=>OS_F.map(([k])=>r[k]))].map(a=>a.map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
-    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('表をコピーしました')).catch(()=>toast('コピーできませんでした'))};
-};
-function initOutsource(db){
-  OS.db=db;
-  if(!db){
-    if(DEMO&&!store.get('outsource',null)){const day=n=>{const x=new Date();x.setDate(x.getDate()-n);return isoDay(x)};
-      store.set('outsource',[[0,'外注先A','担当1','仁田','広島県産','春菊','180g/袋',3,420,'09:00','12:00'],[1,'外注先B','担当2','広印','北海道産','ブロッコリー','3P',2,260,'13:00','16:00'],[2,'外注先A','担当1','土井','熊本県産','メロン','ネット詰め',2,150,'09:00','11:30']]
-        .map((x,i)=>({id:'demo-o'+i,date:day(x[0]),co:x[1],person:x[2],shipper:x[3],origin:x[4],item:x[5],grade:'',form:x[6],people:x[7],qty:x[8],start:x[9],end:x[10],waste:'',rest:'',note:'サンプル',at:i})))}
-    OS.list=store.get('outsource',[]);OS.state='local';osRefreshList();return}
-  db.collection('outsource').orderBy('date','desc').limit(1000).onSnapshot(s=>{OS.list=s.docs.map(d=>({id:d.id,...d.data()}));OS.state='live';osRefreshList()},()=>{OS.state='stale';if(current==='outsource')toast('外注先の記録を読み込めませんでした')});
 }
 
 /* ---------- 請求書（納品書の記録を締め日ごとに日付順でまとめる） ---------- */
