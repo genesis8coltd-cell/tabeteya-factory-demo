@@ -1018,11 +1018,11 @@ const dnOfRow=r=>DN.list.find(x=>x.wl===r.id||x.src===r.id);
 function bindStnToday(){$$('#stn-today [data-sdn]').forEach(b=>b.onclick=()=>{const r=WL.rows.find(x=>x.id===b.dataset.sdn);if(!r)return;clearTimeout(STN.idle);DN.back=1;
   const d=dnOfRow(r);if(d){DN.cur={...dnBlank(),...JSON.parse(JSON.stringify(d))};if(!DN.cur.wl&&DN.cur.src===r.id)Object.assign(DN.cur,{wl:r.id,staff:r.staff,shipper:r.shipper||'',people:String(r.people||''),start:r.start,end:r.end});location.hash='#delivery'}else dnFromRow(r)})}
 // 現場：今日の直前の作業を引き継いで、新しい納品書を開く
-function stnNewDN(s){
-  const d=stnDraft(s);clearTimeout(STN.idle);DN.back=1;
-  DN.cur={...dnBlank(),origin:dnOrigin(d.origin),item:d.item,spec:d.form,shipper:d.shipper,staff:s.id,people:String(d.people||1),start:d.start,end:d.end};
-  location.hash='#delivery';
+function stnDN(s){
+  const d=stnDraft(s);
+  return {...dnBlank(),origin:dnOrigin(d.origin),item:d.item,spec:d.form,shipper:d.shipper,staff:s.id,people:String(d.people||1),start:d.start,end:d.end};
 }
+function stnNewDN(s){clearTimeout(STN.idle);DN.back=1;DN.cur=stnDN(s);location.hash='#delivery'}
 AFTER.station=()=>{
   const v=$('#view');v.onpointerdown=v.oninput=v.onkeydown=stnIdle;stnIdle();
   const ck=$('#stn-clock');if(ck){clearInterval(STN.ck);STN.ck=setInterval(()=>{const e=$('#stn-clock');if(!e){clearInterval(STN.ck);return}e.textContent=hm(new Date())},10000)}
@@ -1487,8 +1487,8 @@ function dnRefresh(form){
   $('#dn-paper').innerHTML=dnPaper(DN.cur);$('#dn-list').innerHTML=dnListHTML();bindDN();
 }
 const dnStaffOpts=()=>STAFF.filter(s=>inScope(s.f)&&!FACT[s.f].planned);
-// 作業の記録が1つでも入っていれば、作業日報に必要な項目がそろっているかを確かめる
-const dnHasWork=d=>['staff','people','start','end'].some(k=>String(d[k]||'').trim());
+// 人数・時間が1つでも入っていれば、作業日報に必要な項目がそろっているかを確かめる
+const dnHasWork=d=>['people','start','end'].some(k=>String(d[k]||'').trim());
 function dnValid(){const d=DN.cur;if(!d.item.trim()||!String(d.total).trim()){toast('商品名と合計数量を入力してください');return false}
   if(dnHasWork(d)){
     const miss=[['staff','担当者'],['spec','規格'],['people','人数'],['start','開始'],['end','終了']].filter(([k])=>!String(d[k]||'').trim());
@@ -1510,6 +1510,7 @@ function dnToWL(d){
 async function dnStore(){
   const d=DN.cur;if(!d.id)d.id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const w=dnToWL(d);if(w&&!DN.wlToast){DN.wlToast=1;setTimeout(()=>DN.wlToast=0,1500);setTimeout(()=>toast(`作業日報にも記録しました（${w.item} ${num(w.qty)}個・${w.people}人 ${w.start}〜${w.end}）`),900)}
+  if(!dnHasWork(d))setTimeout(()=>toast('人数と時間が空のため、作業日報は作っていません'),900);
   d.at=Date.now();const i=DN.list.findIndex(x=>x.id===d.id);const copy=JSON.parse(JSON.stringify(d));if(i<0)DN.list.unshift(copy);else DN.list[i]=copy;
   if(!DN.db){store.set('delivery',DN.list);return true}
   const {id,...body}=copy;if(WL.uid)body.by=WL.uid;
@@ -1535,7 +1536,7 @@ function bindDN(){
 }
 AFTER.delivery=()=>{
   bindDN();
-  $('#dn-new').onclick=()=>{DN.cur=dnBlank();dnRefresh(true)};
+  $('#dn-new').onclick=()=>{const s=DN.back&&staffById(STN.who);DN.cur=s?stnDN(s):dnBlank();dnRefresh(true)};
   $('#dn-pdf').onclick=dnSavePDF;
   $('#dn-save').onclick=async()=>{if(!dnValid())return;if(await dnStore()){dnRefresh();toast('納品書を保存しました')}};
   $('#dn-print-btn').onclick=async()=>{if(!dnValid())return;await dnStore();dnRefresh();
